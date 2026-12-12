@@ -289,7 +289,11 @@ function openPlayerOverlay(payload: PlayerLaunchPayload, controlsHint: string): 
   iframe.src = '/player.html';
   iframe.title = `${payload.gameName} 街机模拟器`;
   iframe.allow = 'autoplay; fullscreen; gamepad';
-  iframe.allowFullscreen = true;
+  iframe.addEventListener('load', () => {
+    if (activeIframe === iframe && iframe.contentWindow && pendingLaunch) {
+      iframe.contentWindow.postMessage(pendingLaunch, window.location.origin);
+    }
+  });
 
   activeIframe = iframe;
   playerFrameWrapEl.appendChild(iframe);
@@ -329,8 +333,15 @@ function bindEvents(): void {
     if (event.origin !== window.location.origin) return;
     const msg = event.data as { type?: string } | null;
     if (!msg || typeof msg !== 'object') return;
-    if (msg.type === 'SNK_PLAYER_READY' && activeIframe?.contentWindow && pendingLaunch) {
+    if (
+      msg.type === 'SNK_PLAYER_READY' &&
+      activeIframe?.contentWindow &&
+      event.source === activeIframe.contentWindow &&
+      pendingLaunch
+    ) {
       activeIframe.contentWindow.postMessage(pendingLaunch, window.location.origin);
+    } else if (msg.type === 'SNK_CLOSE_REQUEST') {
+      closePlayerOverlay();
     }
   });
 

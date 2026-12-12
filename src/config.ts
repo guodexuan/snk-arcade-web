@@ -8,7 +8,7 @@ export const DEFAULT_CONFIG: RuntimeConfig = {
   biosBaseUrl: '',
   coverBaseUrl: '',
   emulatorJsDataUrl: 'https://cdn.emulatorjs.org/latest/data/',
-  emulatorJsNetplayDataUrl: 'https://cdn.emulatorjs.org/nightly/data/',
+  emulatorJsNetplayDataUrl: 'https://cdn.emulatorjs.org/latest/data/',
   netplayServerUrl: '',
   cloudRetroUrl: '',
   iceServers: [
@@ -62,6 +62,9 @@ export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       localConfig = JSON.parse(raw) as Partial<RuntimeConfig>;
+      // Engine CDN URLs are managed by config.json, not the user settings form.
+      delete localConfig.emulatorJsDataUrl;
+      delete localConfig.emulatorJsNetplayDataUrl;
     }
   } catch {
     // Ignore malformed local overrides.
@@ -71,7 +74,9 @@ export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
 }
 
 export function saveLocalConfig(config: RuntimeConfig): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeConfig(config)));
+  const normalized = normalizeConfig(config);
+  const { emulatorJsDataUrl: _d, emulatorJsNetplayDataUrl: _n, ...userEditable } = normalized;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(userEditable));
 }
 
 export function clearLocalConfig(): void {

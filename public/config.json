@@ -4,7 +4,7 @@
   "biosBaseUrl": "https://snk-roms.ryin.vip/bios",
   "coverBaseUrl": "https://snk-roms.ryin.vip/covers",
   "emulatorJsDataUrl": "https://cdn.emulatorjs.org/latest/data/",
-  "emulatorJsNetplayDataUrl": "https://cdn.emulatorjs.org/nightly/data/",
+  "emulatorJsNetplayDataUrl": "https://cdn.emulatorjs.org/latest/data/",
   "netplayServerUrl": "https://snk-netplay.ryin.vip",
   "cloudRetroUrl": "https://snk-live.ryin.vip",
   "iceServers": [
