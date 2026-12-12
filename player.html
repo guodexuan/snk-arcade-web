@@ -40,10 +40,12 @@
 
       /* Make EmulatorJS start button and loading progress centered, crisp & unmistakably legible */
       #game .ejs_start_button {
+        position: absolute !important;
         top: 50% !important;
         bottom: auto !important;
         left: 50% !important;
         transform: translate(-50%, -50%) !important;
+        z-index: 30 !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -59,10 +61,12 @@
       }
 
       #game .ejs_loading_text {
+        position: absolute !important;
         top: 50% !important;
         bottom: auto !important;
         left: 50% !important;
         transform: translate(-50%, -50%) !important;
+        z-index: 30 !important;
         color: #f4f6fa !important;
         font-size: 16px !important;
         font-weight: 600 !important;
