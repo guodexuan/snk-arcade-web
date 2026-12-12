@@ -1,0 +1,21 @@
+{
+  "siteName": "NEO·HALL 街机厅",
+  "romBaseUrl": "https://roms.your-domain.com/roms",
+  "biosBaseUrl": "https://roms.your-domain.com/bios",
+  "coverBaseUrl": "https://roms.your-domain.com/covers",
+  "emulatorJsDataUrl": "https://cdn.emulatorjs.org/stable/data/",
+  "emulatorJsNetplayDataUrl": "https://cdn.emulatorjs.org/nightly/data/",
+  "netplayServerUrl": "https://netplay.your-domain.com",
+  "cloudRetroUrl": "https://arcade-live.your-domain.com",
+  "iceServers": [
+    { "urls": "stun:stun.cloudflare.com:3478" },
+    { "urls": "stun:stun.l.google.com:19302" },
+    {
+      "urls": "turn:turn.your-domain.com:3478",
+      "username": "arcade",
+      "credential": "replace-with-strong-password"
+    }
+  ],
+  "defaultMode": "local",
+  "defaultCrt": true
+}

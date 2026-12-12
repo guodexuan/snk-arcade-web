@@ -1,0 +1,57 @@
+export type ArcadePlatform = 'neogeo' | 'cps1' | 'cps2' | 'pgm';
+export type PlayMode = 'local' | 'netplay' | 'cloudretro';
+
+export interface IceServerConfig {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
+export interface RuntimeConfig {
+  siteName: string;
+  romBaseUrl: string;
+  biosBaseUrl: string;
+  coverBaseUrl: string;
+  emulatorJsDataUrl: string;
+  emulatorJsNetplayDataUrl: string;
+  netplayServerUrl: string;
+  cloudRetroUrl: string;
+  iceServers: IceServerConfig[];
+  defaultMode: PlayMode;
+  defaultCrt: boolean;
+}
+
+export interface ArcadeGame {
+  id: number;
+  slug: string;
+  title: string;
+  subtitle: string;
+  platform: ArcadePlatform;
+  publisher: string;
+  genre: string;
+  year: number;
+  players: number;
+  rom: string;
+  bios: string;
+  core: string;
+  cover: string;
+  palette: [string, string, string];
+  controls: string;
+  cloudretroId: string;
+}
+
+export interface PlayerLaunchPayload {
+  type: 'SNK_LAUNCH';
+  gameId: number;
+  gameName: string;
+  core: string;
+  romUrl?: string;
+  romFile?: File;
+  biosUrl?: string;
+  biosFile?: File;
+  dataPath: string;
+  mode: 'local' | 'netplay';
+  netplayServerUrl: string;
+  iceServers: IceServerConfig[];
+  crt: boolean;
+}

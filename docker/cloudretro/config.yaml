@@ -1,0 +1,36 @@
+# CloudRetro 自定义配置（专为 SNK Neo Geo / Capcom CPS / IGS PGM 优化）
+# 将所有街机 ROM（如 kof97.zip, mslugx.zip, dino.zip, kov.zip）
+# 以及 BIOS（neogeo.zip, pgm.zip）放入 ./roms/mame/ 目录即可自动扫描。
+
+emulator:
+  libretro:
+    savePath: /usr/local/share/cloud-game/saves
+    cores:
+      paths:
+        libs: /usr/local/share/cloud-game/assets/cores
+      list:
+        mame:
+          lib: fbneo_libretro
+          folder: mame
+          roms: ["zip"]
+          scaleMethod: bilinear2
+
+encoder:
+  audio:
+    codec: opus
+    resampler: 2
+  video:
+    codec: vp8
+    threads: 0
+    keyframeInterval: 180
+    colorimetry: bt709,chroma-site=jpeg
+
+webrtc:
+  singlePort: 8443
+  iceServers:
+    - urls: stun:stun.cloudflare.com:3478
+    - urls: stun:stun.l.google.com:19302
+    # 若玩家所在网络为对称 NAT，可取消注释并填入你的 coturn 服务：
+    # - urls: turn:turn.your-domain.com:3478
+    #   username: arcade
+    #   credential: replace-with-strong-password

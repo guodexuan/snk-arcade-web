@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+.env.local
+roms/
+bios/
+docker/**/data/
+docker/**/roms/
+docker/**/turnserver.conf
+public/config.local.json

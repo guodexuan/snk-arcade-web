@@ -1,0 +1,18 @@
+services:
+  netplay:
+    build: .
+    image: snk-arcade-netplay:latest
+    container_name: snk-ejs-netplay
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  # 可选：为国内家庭宽带（对称 NAT）提供稳定的 WebRTC TURN 中继穿透
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    container_name: snk-coturn
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command: ["-c", "/etc/coturn/turnserver.conf"]

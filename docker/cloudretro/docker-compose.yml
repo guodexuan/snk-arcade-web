@@ -1,0 +1,40 @@
+services:
+  cloudretro:
+    build:
+      context: https://github.com/giongto35/cloud-game.git#master
+    image: snk-arcade-cloudretro:latest
+    container_name: snk-cloudretro
+    restart: unless-stopped
+    depends_on:
+      - xvfb
+    environment:
+      - DISPLAY=:99
+      - MESA_GL_VERSION_OVERRIDE=4.5
+      - CLOUD_GAME_WEBRTC_SINGLEPORT=8443
+      # 生产 VPS 请在 .env 中填入公网 IP，确保 Docker NAT 下 WebRTC 直连成功
+      - CLOUD_GAME_WEBRTC_ICEIPMAP=${VPS_PUBLIC_IP:-}
+      - CLOUD_GAME_ENCODER_VIDEO_CODEC=vp8
+    ports:
+      - "127.0.0.1:8000:8000"
+      - "8443:8443/udp"
+    command: >
+      bash -c "./coordinator & while [ ! -S /tmp/.X11-unix/X99 ]; do sleep 0.1; done; ./worker -w-conf /etc/cloud-game/config.yaml"
+    volumes:
+      - ./config.yaml:/etc/cloud-game/config.yaml:ro
+      - ./cores:/usr/local/share/cloud-game/assets/cores
+      - ./roms:/usr/local/share/cloud-game/assets/games
+      - ./saves:/usr/local/share/cloud-game/saves
+      - x11:/tmp/.X11-unix
+
+  xvfb:
+    image: kcollins/xvfb:latest
+    container_name: snk-cloudretro-xvfb
+    restart: unless-stopped
+    entrypoint: ["sh", "-c"]
+    command:
+      - "rm -f /tmp/.X99-lock /tmp/.X11-unix/X99 && exec Xvfb :99 -screen 0 320x240x16"
+    volumes:
+      - x11:/tmp/.X11-unix
+
+volumes:
+  x11:

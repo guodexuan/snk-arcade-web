@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>NEO·HALL 街机厅 · SNK & 经典街机网页联机平台</title>
+    <meta
+      name="description"
+      content="基于 WebAssembly FBNeo 核心与 CloudRetro 零不同步联机的 SNK Neo Geo、Capcom CPS 与 IGS PGM 网页街机厅，支持 Cloudflare Pages + R2 与 VPS Docker 部署。"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="topbar" id="topbar">
+      <div class="container topbar-inner">
+        <a href="#hall" class="brand" aria-label="NEO·HALL 街机厅首页">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-text" id="site-title">NEO·HALL 街机厅</span>
+        </a>
+
+        <nav class="nav" aria-label="主导航">
+          <a href="#hall" class="nav-link">机台大厅</a>
+          <a href="#local-runner" class="nav-link">本地 ROM 试玩</a>
+          <a href="#multiplayer" class="nav-link">联机方案</a>
+        </nav>
+
+        <button type="button" class="config-trigger" id="open-settings-btn">
+          源与联机配置
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hall-section" id="hall">
+        <div class="container">
+          <div class="hall-head">
+            <div class="hall-title-group">
+              <h1 class="page-title">打开网页直接投币开打</h1>
+              <p class="page-desc" id="status-summary">
+                内置 18 款 SNK Neo Geo、Capcom CPS 与 IGS 经典机台配置，支持 60 帧浏览器本地游玩、WebRTC 联机及 CloudRetro 零不同步双打。
+              </p>
+            </div>
+            <div class="mode-switch-wrap">
+              <span class="control-label">启动模式</span>
+              <div class="segmented" role="radiogroup" aria-label="游戏启动模式" id="mode-segmented">
+                <button type="button" class="seg-item is-active" data-mode="local" role="radio" aria-checked="true">
+                  本地 60 帧
+                </button>
+                <button type="button" class="seg-item" data-mode="netplay" role="radio" aria-checked="false">
+                  WebRTC 联机
+                </button>
+                <button type="button" class="seg-item" data-mode="cloudretro" role="radio" aria-checked="false">
+                  CloudRetro 零不同步
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="segmented" role="tablist" aria-label="街机基板筛选" id="platform-tabs">
+              <button type="button" class="seg-item is-active" data-platform="all" role="tab" aria-selected="true">
+                全部机台
+              </button>
+              <button type="button" class="seg-item" data-platform="neogeo" role="tab" aria-selected="false">
+                SNK Neo Geo
+              </button>
+              <button type="button" class="seg-item" data-platform="cps" role="tab" aria-selected="false">
+                Capcom CPS
+              </button>
+              <button type="button" class="seg-item" data-platform="pgm" role="tab" aria-selected="false">
+                IGS PGM
+              </button>
+            </div>
+
+            <div class="filter-right">
+              <label class="sr-only" for="genre-select">类型筛选</label>
+              <select id="genre-select" class="select-input">
+                <option value="all">全部类型</option>
+                <option value="格斗">格斗对战</option>
+                <option value="动作射击">动作射击</option>
+                <option value="清版闯关">清版闯关</option>
+              </select>
+
+              <label class="sr-only" for="search-input">搜索游戏</label>
+              <input
+                id="search-input"
+                type="search"
+                class="search-input"
+                placeholder="搜索拳皇、合金弹头、三国战纪或 ROM 名..."
+                autocomplete="off"
+              />
+            </div>
+          </div>
+
+          <div class="config-notice" id="rom-notice" hidden>
+            <p class="notice-text">
+              当前尚未配置 R2 或静态 ROM 服务器地址。你可以点击机台选择本地压缩包立即试玩，或点击右上角“源与联机配置”填写你的 Cloudflare R2 域名。
+            </p>
+            <button type="button" class="text-action" id="notice-open-settings">去配置 R2 地址</button>
+          </div>
+
+          <div class="cabinet-grid" id="cabinet-grid" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="runner-section" id="local-runner">
+        <div class="container">
+          <div class="section-grid">
+            <div class="section-copy">
+              <h2 class="section-title">拖入本地 ROM 立即开玩</h2>
+              <p class="body-copy">
+                还没搭好 Cloudflare R2 也没关系。所有文件完全在你的浏览器本地内存中由 FBNeo WebAssembly 核心运行，不会上传到任何服务器。
+              </p>
+              <ul class="plain-list">
+                <li>SNK Neo Geo 游戏（如拳皇、合金弹头、侍魂）需同时选入 <code>neogeo.zip</code>。</li>
+                <li>IGS PGM 游戏（三国战纪、西游释厄传）需同时选入 <code>pgm.zip</code>。</li>
+                <li>Capcom CPS 游戏（恐龙快打、三国志、街霸 2）单选游戏压缩包即可直接启动。</li>
+              </ul>
+            </div>
+
+            <div class="drop-panel" id="drop-panel">
+              <div class="drop-row">
+                <label class="file-slot" for="local-rom-input">
+                  <span class="file-slot-title">游戏 ROM 压缩包（必选）</span>
+                  <span class="file-slot-meta" id="local-rom-name">点击选择或拖拽 .zip 文件到这里</span>
+                  <input id="local-rom-input" type="file" accept=".zip,.7z,.rom" />
+                </label>
+
+                <label class="file-slot" for="local-bios-input">
+                  <span class="file-slot-title">基板 BIOS（SNK / IGS 必选）</span>
+                  <span class="file-slot-meta" id="local-bios-name">可选 neogeo.zip 或 pgm.zip</span>
+                  <input id="local-bios-input" type="file" accept=".zip" />
+                </label>
+              </div>
+
+              <div class="drop-actions">
+                <label class="core-pick">
+                  <span>核心</span>
+                  <select id="local-core-select" class="select-input">
+                    <option value="arcade">FBNeo（推荐，SNK / CPS / IGS 全兼容）</option>
+                    <option value="fbalpha2012_cps1">FBAlpha 2012 CPS-1</option>
+                    <option value="fbalpha2012_cps2">FBAlpha 2012 CPS-2</option>
+                    <option value="mame2003_plus">MAME 2003 Plus</option>
+                  </select>
+                </label>
+
+                <button type="button" class="primary-btn" id="launch-local-btn">
+                  启动本地机台
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="multiplayer-section" id="multiplayer">
+        <div class="container">
+          <h2 class="section-title">双联机架构，按场景自由切换</h2>
+          <p class="body-copy section-intro">
+            仓库同时内置了轻量级 Cloudflare Pages 方案与 VPS Docker 零不同步联机方案，你可以按玩家人数与服务器带宽灵活部署。
+          </p>
+
+          <div class="arch-columns">
+            <article class="arch-col">
+              <h3 class="arch-title">CloudRetro 零不同步服务端联机</h3>
+              <p class="body-copy">
+                VPS 通过 Docker 运行原生 C++ Libretro FBNeo 核心，以低延迟 WebRTC 向 1P 至 4P 同步画面并接收按键。朋友点开房间链接即可加入，免下 ROM，手机与电脑都能零不同步双打。
+              </p>
+              <dl class="spec-list">
+                <div>
+                  <dt>部署目录</dt>
+                  <dd><code>docker/cloudretro/docker-compose.yml</code></dd>
+                </div>
+                <div>
+                  <dt>最适合</dt>
+                  <dd>拳皇对战、合金弹头双打、三国战纪四人联机</dd>
+                </div>
+                <div>
+                  <dt>当前状态</dt>
+                  <dd id="status-cloudretro">未配置地址</dd>
+                </div>
+              </dl>
+            </article>
+
+            <article class="arch-col">
+              <h3 class="arch-title">CF Pages + R2 + EmulatorJS WebRTC</h3>
+              <p class="body-copy">
+                前端部署在 Cloudflare Pages，ROM 与 BIOS 托管在免流量费的 Cloudflare R2。单人或同键盘双打完全不消耗服务器 CPU，远程联机时连接 VPS 上极轻量的 Netplay 与 Coturn 服务。
+              </p>
+              <dl class="spec-list">
+                <div>
+                  <dt>部署目录</dt>
+                  <dd><code>docker/netplay/docker-compose.yml</code></dd>
+                </div>
+                <div>
+                  <dt>最适合</dt>
+                  <dd>零成本长期建站、清版闯关合作、跨设备即时存档</dd>
+                </div>
+                <div>
+                  <dt>当前状态</dt>
+                  <dd id="status-netplay">未配置信令地址</dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <p class="footer-note">
+          NEO·HALL 街机厅 · 仅包含开源网页前端与 Docker 部署编排，不包含受版权保护的游戏 ROM 与 BIOS 文件。
+        </p>
+        <p class="footer-note">
+          默认键位：方向键移动 · Z / X / A / S 对应 A / B / C / D · Shift 投币 · Enter 开始（支持手柄即插即用）
+        </p>
+      </div>
+    </footer>
+
+    <!-- Cabinet Player Overlay -->
+    <div class="player-overlay" id="player-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="player-game-title">
+      <div class="player-bar">
+        <div class="player-meta">
+          <strong id="player-game-title">机台运行中</strong>
+          <span id="player-game-controls" class="player-controls-hint"></span>
+        </div>
+
+        <div class="player-actions">
+          <label class="crt-toggle">
+            <input type="checkbox" id="crt-checkbox" checked />
+            <span>CRT 扫描线</span>
+          </label>
+          <button type="button" class="bar-btn" id="player-fullscreen-btn">全屏</button>
+          <button type="button" class="bar-btn bar-btn-danger" id="player-close-btn">退出机台</button>
+        </div>
+      </div>
+
+      <div class="player-frame-wrap" id="player-frame-wrap"></div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-backdrop" id="settings-modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="settings-title" class="modal-title">源地址与联机服务器配置</h2>
+          <button type="button" class="bar-btn" id="close-settings-btn">关闭</button>
+        </div>
+
+        <form id="settings-form" class="settings-form">
+          <p class="body-copy">
+            以下设置会保存在当前浏览器中，方便测试；生产环境建议直接写入 <code>public/config.json</code> 后重新部署到 Cloudflare Pages。
+          </p>
+
+          <label class="field">
+            <span>ROM 静态资源基址（Cloudflare R2 或 Nginx 目录）</span>
+            <input type="url" id="cfg-rom-base" placeholder="https://roms.your-domain.com/roms" />
+          </label>
+
+          <label class="field">
+            <span>BIOS 基址（留空则与 ROM 目录相同）</span>
+            <input type="url" id="cfg-bios-base" placeholder="https://roms.your-domain.com/bios" />
+          </label>
+
+          <label class="field">
+            <span>自定义封面目录（可选，留空自动使用 MVS 街机灯箱图）</span>
+            <input type="url" id="cfg-cover-base" placeholder="https://roms.your-domain.com/covers" />
+          </label>
+
+          <label class="field">
+            <span>CloudRetro 零不同步联机服地址（VPS Docker）</span>
+            <input type="url" id="cfg-cloudretro" placeholder="https://arcade-live.your-domain.com" />
+          </label>
+
+          <label class="field">
+            <span>EmulatorJS Netplay 信令服地址（VPS Docker）</span>
+            <input type="url" id="cfg-netplay" placeholder="https://netplay.your-domain.com" />
+          </label>
+
+          <label class="field">
+            <span>ICE / TURN 服务器 JSON（用于公网 NAT 穿透）</span>
+            <textarea id="cfg-ice" rows="4" spellcheck="false"></textarea>
+          </label>
+
+          <div class="modal-footer">
+            <button type="button" class="bar-btn" id="reset-settings-btn">恢复默认</button>
+            <button type="button" class="bar-btn" id="export-config-btn">复制 config.json</button>
+            <button type="submit" class="primary-btn">保存并应用</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Missing ROM Prompt Modal -->
+    <div class="modal-backdrop" id="quick-rom-modal" hidden role="dialog" aria-modal="true" aria-labelledby="quick-rom-title">
+      <div class="modal-panel modal-panel-sm">
+        <div class="modal-header">
+          <h2 id="quick-rom-title" class="modal-title">选择本地 ROM 启动</h2>
+          <button type="button" class="bar-btn" id="close-quick-rom-btn">取消</button>
+        </div>
+
+        <div class="quick-rom-body">
+          <p class="body-copy" id="quick-rom-desc"></p>
+
+          <label class="file-slot" for="quick-rom-file">
+            <span class="file-slot-title" id="quick-rom-file-label">选择游戏 ROM</span>
+            <span class="file-slot-meta" id="quick-rom-file-name">未选择文件</span>
+            <input id="quick-rom-file" type="file" accept=".zip,.7z" />
+          </label>
+
+          <label class="file-slot" for="quick-bios-file" id="quick-bios-wrap">
+            <span class="file-slot-title" id="quick-bios-file-label">选择基板 BIOS</span>
+            <span class="file-slot-meta" id="quick-bios-file-name">未选择文件</span>
+            <input id="quick-bios-file" type="file" accept=".zip" />
+          </label>
+
+          <div class="modal-footer">
+            <button type="button" class="bar-btn" id="quick-go-settings">配置 R2 远程源</button>
+            <button type="button" class="primary-btn" id="quick-launch-btn">立即启动</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+# 复制为 turnserver.conf 并替换为你的 VPS 公网 IP、域名与密码
+listening-port=3478
+fingerprint
+lt-cred-mech
+realm=turn.your-domain.com
+user=arcade:replace-with-strong-password
+external-ip=1.2.3.4
+min-port=49152
+max-port=49300
+no-multicast-peers
+no-cli

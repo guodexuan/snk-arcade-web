@@ -1,0 +1,17 @@
+{
+  "siteName": "NEO·HALL 街机厅",
+  "romBaseUrl": "",
+  "biosBaseUrl": "",
+  "coverBaseUrl": "",
+  "emulatorJsDataUrl": "https://cdn.emulatorjs.org/stable/data/",
+  "emulatorJsNetplayDataUrl": "https://cdn.emulatorjs.org/nightly/data/",
+  "netplayServerUrl": "",
+  "cloudRetroUrl": "",
+  "iceServers": [
+    { "urls": "stun:stun.l.google.com:19302" },
+    { "urls": "stun:stun1.l.google.com:19302" },
+    { "urls": "stun:stun.cloudflare.com:3478" }
+  ],
+  "defaultMode": "local",
+  "defaultCrt": true
+}
