@@ -3,7 +3,7 @@
   "romBaseUrl": "https://roms.your-domain.com/roms",
   "biosBaseUrl": "https://roms.your-domain.com/bios",
   "coverBaseUrl": "https://roms.your-domain.com/covers",
-  "emulatorJsDataUrl": "https://cdn.emulatorjs.org/stable/data/",
+  "emulatorJsDataUrl": "https://cdn.emulatorjs.org/latest/data/",
   "emulatorJsNetplayDataUrl": "https://cdn.emulatorjs.org/nightly/data/",
   "netplayServerUrl": "https://netplay.your-domain.com",
   "cloudRetroUrl": "https://arcade-live.your-domain.com",

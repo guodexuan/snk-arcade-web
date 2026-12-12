@@ -7,7 +7,7 @@ export const DEFAULT_CONFIG: RuntimeConfig = {
   romBaseUrl: '',
   biosBaseUrl: '',
   coverBaseUrl: '',
-  emulatorJsDataUrl: 'https://cdn.emulatorjs.org/stable/data/',
+  emulatorJsDataUrl: 'https://cdn.emulatorjs.org/latest/data/',
   emulatorJsNetplayDataUrl: 'https://cdn.emulatorjs.org/nightly/data/',
   netplayServerUrl: '',
   cloudRetroUrl: '',

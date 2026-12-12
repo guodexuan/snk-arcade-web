@@ -6,8 +6,8 @@ declare global {
     EJS_core?: string;
     EJS_gameName?: string;
     EJS_gameID?: number;
-    EJS_gameUrl?: string;
-    EJS_biosUrl?: string;
+    EJS_gameUrl?: string | File;
+    EJS_biosUrl?: string | File;
     EJS_dontExtractBIOS?: boolean;
     EJS_pathtodata?: string;
     EJS_startOnLoaded?: boolean;
@@ -28,7 +28,6 @@ const statusDetailEl = document.getElementById('status-detail') as HTMLElement;
 const crtOverlayEl = document.getElementById('crt-overlay') as HTMLElement;
 
 let launched = false;
-const objectUrls: string[] = [];
 
 function setStatus(title: string, detail: string): void {
   statusEl.classList.remove('hidden');
@@ -50,22 +49,13 @@ function bootEmulator(payload: PlayerLaunchPayload): void {
 
   setCrt(Boolean(payload.crt));
 
-  let gameUrl = payload.romUrl || '';
-  if (payload.romFile) {
-    gameUrl = URL.createObjectURL(payload.romFile);
-    objectUrls.push(gameUrl);
-  }
-
-  if (!gameUrl) {
+  const gameSource: string | File | undefined = payload.romFile ?? payload.romUrl;
+  if (!gameSource) {
     setStatus('未检测到 ROM 文件', '请在游戏大厅配置 R2 地址，或拖入本地 ROM 压缩包启动。');
     return;
   }
 
-  let biosUrl = payload.biosUrl || '';
-  if (payload.biosFile) {
-    biosUrl = URL.createObjectURL(payload.biosFile);
-    objectUrls.push(biosUrl);
-  }
+  const biosSource: string | File | undefined = payload.biosFile ?? payload.biosUrl;
 
   setStatus(`正在加载 ${payload.gameName}`, '首次启动需要下载 FBNeo WebAssembly 核心，加载完成后自动缓存。');
 
@@ -77,7 +67,7 @@ function bootEmulator(payload: PlayerLaunchPayload): void {
   window.EJS_core = payload.core || 'arcade';
   window.EJS_gameName = payload.gameName;
   window.EJS_gameID = payload.gameId;
-  window.EJS_gameUrl = gameUrl;
+  window.EJS_gameUrl = gameSource;
   window.EJS_pathtodata = normalizedDataPath;
   window.EJS_startOnLoaded = true;
   window.EJS_language = 'zh-CN';
@@ -85,8 +75,8 @@ function bootEmulator(payload: PlayerLaunchPayload): void {
   window.EJS_backgroundColor = '#090C12';
   window.EJS_threads = typeof SharedArrayBuffer !== 'undefined';
 
-  if (biosUrl) {
-    window.EJS_biosUrl = biosUrl;
+  if (biosSource) {
+    window.EJS_biosUrl = biosSource;
     window.EJS_dontExtractBIOS = true;
   }
 
@@ -127,12 +117,6 @@ window.addEventListener('message', (event: MessageEvent) => {
     bootEmulator(data);
   } else if (data.type === 'SNK_CRT') {
     setCrt(Boolean(data.enabled));
-  }
-});
-
-window.addEventListener('beforeunload', () => {
-  for (const url of objectUrls) {
-    URL.revokeObjectURL(url);
   }
 });
 
