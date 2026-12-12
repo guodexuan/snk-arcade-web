@@ -1,16 +1,20 @@
 {
   "siteName": "NEO·HALL 街机厅",
-  "romBaseUrl": "",
-  "biosBaseUrl": "",
-  "coverBaseUrl": "",
+  "romBaseUrl": "https://snk-roms.ryin.vip/roms",
+  "biosBaseUrl": "https://snk-roms.ryin.vip/bios",
+  "coverBaseUrl": "https://snk-roms.ryin.vip/covers",
   "emulatorJsDataUrl": "https://cdn.emulatorjs.org/stable/data/",
   "emulatorJsNetplayDataUrl": "https://cdn.emulatorjs.org/nightly/data/",
-  "netplayServerUrl": "",
-  "cloudRetroUrl": "",
+  "netplayServerUrl": "https://snk-netplay.ryin.vip",
+  "cloudRetroUrl": "https://snk-live.ryin.vip",
   "iceServers": [
+    { "urls": "stun:stun.cloudflare.com:3478" },
     { "urls": "stun:stun.l.google.com:19302" },
-    { "urls": "stun:stun1.l.google.com:19302" },
-    { "urls": "stun:stun.cloudflare.com:3478" }
+    {
+      "urls": "turn:snk-turn.ryin.vip:3478",
+      "username": "snkarcade",
+      "credential": "SnkTurn2026Ryin"
+    }
   ],
   "defaultMode": "local",
   "defaultCrt": true

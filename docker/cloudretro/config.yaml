@@ -30,7 +30,6 @@ webrtc:
   iceServers:
     - urls: stun:stun.cloudflare.com:3478
     - urls: stun:stun.l.google.com:19302
-    # 若玩家所在网络为对称 NAT，可取消注释并填入你的 coturn 服务：
-    # - urls: turn:turn.your-domain.com:3478
-    #   username: arcade
-    #   credential: replace-with-strong-password
+    - urls: turn:snk-turn.ryin.vip:3478
+      username: snkarcade
+      credential: SnkTurn2026Ryin
