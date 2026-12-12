@@ -38,21 +38,40 @@
         height: 100%;
       }
 
-      /* Make EmulatorJS start button and loading progress crisp & unmistakably legible */
+      /* Make EmulatorJS start button and loading progress centered, crisp & unmistakably legible */
       #game .ejs_start_button {
-        padding: 14px 32px !important;
-        font-size: 16px !important;
+        top: 50% !important;
+        bottom: auto !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        height: auto !important;
+        min-height: 52px;
+        padding: 14px 36px !important;
+        line-height: 1.35 !important;
+        font-size: 17px !important;
         font-weight: 700 !important;
         letter-spacing: 0.04em;
-        border-radius: 6px !important;
-        box-shadow: 0 10px 28px rgba(230, 46, 45, 0.35);
+        border-radius: 8px !important;
+        box-shadow: 0 12px 32px rgba(230, 46, 45, 0.38);
       }
 
       #game .ejs_loading_text {
+        top: 50% !important;
+        bottom: auto !important;
+        left: 50% !important;
+        transform: translate(-50%, -50%) !important;
         color: #f4f6fa !important;
-        font-size: 15px !important;
+        font-size: 16px !important;
         font-weight: 600 !important;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+        padding: 12px 22px !important;
+        border-radius: 8px !important;
+        background: rgba(16, 20, 30, 0.92) !important;
+        border: 1px solid #2b3448 !important;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+        white-space: nowrap;
       }
 
       #status {

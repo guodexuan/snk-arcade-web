@@ -12,6 +12,7 @@ declare global {
     EJS_pathtodata?: string;
     EJS_startOnLoaded?: boolean;
     EJS_startButtonName?: string;
+    EJS_alignStartButton?: string;
     EJS_language?: string;
     EJS_color?: string;
     EJS_backgroundColor?: string;
@@ -208,6 +209,7 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   // Require a direct click inside the player iframe so Chrome/Safari/iOS unlock WebAudio before FBNeo starts.
   window.EJS_startOnLoaded = false;
   window.EJS_startButtonName = `投币启动 ${payload.gameName}`;
+  window.EJS_alignStartButton = 'center';
   window.EJS_language = 'zh';
   window.EJS_color = '#E62E2D';
   window.EJS_backgroundColor = '#090C12';
