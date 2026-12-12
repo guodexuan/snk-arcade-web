@@ -70,10 +70,11 @@ function bootEmulator(payload: PlayerLaunchPayload): void {
   window.EJS_gameUrl = gameSource;
   window.EJS_pathtodata = normalizedDataPath;
   window.EJS_startOnLoaded = true;
-  window.EJS_language = 'zh-CN';
+  window.EJS_language = 'zh';
   window.EJS_color = '#E62E2D';
   window.EJS_backgroundColor = '#090C12';
-  window.EJS_threads = typeof SharedArrayBuffer !== 'undefined';
+  // FBNeo is single-threaded; threaded WASM build stalls Neo Geo MVS boot in browsers.
+  window.EJS_threads = false;
 
   if (biosSource) {
     window.EJS_biosUrl = biosSource;
