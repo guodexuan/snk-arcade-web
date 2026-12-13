@@ -8,11 +8,29 @@ import {
   resolveRomUrl,
   saveLocalConfig,
 } from './config';
+import {
+  KEYMAP_GROUPS,
+  formatKeyCodeLabel,
+  formatKeySummary,
+  loadKeyMap,
+  resetKeyMap,
+  saveKeyMap,
+} from './keymap';
 import { buildMarqueeSvg } from './marquee';
-import type { ArcadeGame, IceServerConfig, PlayMode, PlayerLaunchPayload, RuntimeConfig } from './types';
+import type {
+  ArcadeGame,
+  ArcadeKeyAction,
+  ArcadeKeyMap,
+  IceServerConfig,
+  PlayMode,
+  PlayerLaunchPayload,
+  RuntimeConfig,
+} from './types';
 
 let games: ArcadeGame[] = [];
 let config: RuntimeConfig;
+let keymap: ArcadeKeyMap = loadKeyMap();
+let listeningAction: ArcadeKeyAction | null = null;
 let activePlatform: 'all' | 'neogeo' | 'cps' | 'pgm' = 'all';
 let activeGenre = 'all';
 let searchTerm = '';
@@ -52,9 +70,16 @@ const playerOverlayEl = document.getElementById('player-overlay') as HTMLElement
 const playerGameTitleEl = document.getElementById('player-game-title') as HTMLElement;
 const playerGameControlsEl = document.getElementById('player-game-controls') as HTMLElement;
 const playerFrameWrapEl = document.getElementById('player-frame-wrap') as HTMLElement;
+const playerKeymapBtn = document.getElementById('player-keymap-btn') as HTMLButtonElement;
 const crtCheckboxEl = document.getElementById('crt-checkbox') as HTMLInputElement;
 const playerFullscreenBtn = document.getElementById('player-fullscreen-btn') as HTMLButtonElement;
 const playerCloseBtn = document.getElementById('player-close-btn') as HTMLButtonElement;
+
+const keymapModalEl = document.getElementById('keymap-modal') as HTMLElement;
+const keymapGroupsEl = document.getElementById('keymap-groups') as HTMLElement;
+const closeKeymapBtn = document.getElementById('close-keymap-btn') as HTMLButtonElement;
+const doneKeymapBtn = document.getElementById('done-keymap-btn') as HTMLButtonElement;
+const resetKeymapBtn = document.getElementById('reset-keymap-btn') as HTMLButtonElement;
 
 const settingsModalEl = document.getElementById('settings-modal') as HTMLElement;
 const openSettingsBtn = document.getElementById('open-settings-btn') as HTMLButtonElement;
@@ -241,7 +266,8 @@ function handleGameSelect(game: ArcadeGame): void {
     netplayServerUrl: config.netplayServerUrl,
     iceServers: config.iceServers,
     crt: crtCheckboxEl.checked,
-  }, game.controls);
+    keymap: { ...keymap },
+  });
 }
 
 function openQuickRomModal(game: ArcadeGame): void {
@@ -275,13 +301,96 @@ function closeQuickRomModal(): void {
   quickTargetGame = null;
 }
 
-function openPlayerOverlay(payload: PlayerLaunchPayload, controlsHint: string): void {
+function syncPlayerKeyHint(): void {
+  playerGameControlsEl.textContent = formatKeySummary(keymap);
+}
+
+function pushKeyMapToPlayer(): void {
+  if (pendingLaunch) {
+    pendingLaunch = { ...pendingLaunch, keymap: { ...keymap } };
+  }
+  activeIframe?.contentWindow?.postMessage(
+    { type: 'SNK_KEYMAP', keymap: { ...keymap } },
+    window.location.origin
+  );
+  syncPlayerKeyHint();
+}
+
+function renderKeymapModal(): void {
+  keymapGroupsEl.innerHTML = '';
+  const fragment = document.createDocumentFragment();
+
+  for (const group of KEYMAP_GROUPS) {
+    const section = document.createElement('div');
+    section.className = 'keymap-group';
+
+    const title = document.createElement('h3');
+    title.className = 'keymap-group-title';
+    title.textContent = group.title;
+
+    const grid = document.createElement('div');
+    grid.className = 'keymap-grid';
+
+    for (const item of group.items) {
+      const row = document.createElement('div');
+      row.className = 'keymap-item';
+
+      const labelWrap = document.createElement('div');
+      labelWrap.className = 'keymap-label-wrap';
+
+      const label = document.createElement('span');
+      label.className = 'keymap-label';
+      label.textContent = item.label;
+
+      const hint = document.createElement('span');
+      hint.className = 'keymap-hint';
+      hint.textContent = item.hint;
+
+      labelWrap.append(label, hint);
+
+      const keyBtn = document.createElement('button');
+      keyBtn.type = 'button';
+      keyBtn.className = 'keymap-key-btn';
+      const isListening = listeningAction === item.action;
+      keyBtn.classList.toggle('is-listening', isListening);
+      keyBtn.textContent = isListening ? '请按键...' : formatKeyCodeLabel(keymap[item.action]);
+      keyBtn.addEventListener('click', () => {
+        listeningAction = isListening ? null : item.action;
+        renderKeymapModal();
+      });
+
+      row.append(labelWrap, keyBtn);
+      grid.appendChild(row);
+    }
+
+    section.append(title, grid);
+    fragment.appendChild(section);
+  }
+
+  keymapGroupsEl.appendChild(fragment);
+}
+
+function openKeymapModal(): void {
+  listeningAction = null;
+  renderKeymapModal();
+  keymapModalEl.hidden = false;
+}
+
+function closeKeymapModal(): void {
+  listeningAction = null;
+  keymapModalEl.hidden = true;
+  if (activeIframe?.contentWindow && !playerOverlayEl.hidden) {
+    activeIframe.contentWindow.postMessage({ type: 'SNK_FOCUS' }, window.location.origin);
+  }
+}
+
+function openPlayerOverlay(payload: PlayerLaunchPayload): void {
   closePlayerOverlay();
 
   pendingLaunch = payload;
   playerGameTitleEl.textContent =
     payload.mode === 'netplay' ? `${payload.gameName} · WebRTC 联机` : payload.gameName;
-  playerGameControlsEl.textContent = controlsHint;
+  syncPlayerKeyHint();
   crtCheckboxEl.checked = payload.crt;
 
   const iframe = document.createElement('iframe');
@@ -302,6 +411,7 @@ function openPlayerOverlay(payload: PlayerLaunchPayload, controlsHint: string): 
 }
 
 function closePlayerOverlay(): void {
+  closeKeymapModal();
   if (document.fullscreenElement) {
     void document.exitFullscreen().catch(() => {});
   }
@@ -346,8 +456,50 @@ function bindEvents(): void {
   });
 
   window.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (!keymapModalEl.hidden && listeningAction) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (event.key === 'Escape') {
+        listeningAction = null;
+        renderKeymapModal();
+        return;
+      }
+
+      if (event.key === 'Meta' || event.key === 'OS') {
+        return;
+      }
+
+      const code = event.keyCode || event.which;
+      if (!code) return;
+
+      const targetAction = listeningAction;
+      const previousCode = keymap[targetAction];
+      const conflictAction = (Object.keys(keymap) as ArcadeKeyAction[]).find(
+        (action) => action !== targetAction && keymap[action] === code
+      );
+
+      keymap[targetAction] = code;
+      if (conflictAction) {
+        keymap[conflictAction] = previousCode;
+      }
+
+      saveKeyMap(keymap);
+      listeningAction = null;
+      renderKeymapModal();
+      pushKeyMapToPlayer();
+      showToast(
+        conflictAction
+          ? `已绑定为 ${formatKeyCodeLabel(code)}（并与冲突键位自动互换）`
+          : `已绑定为 ${formatKeyCodeLabel(code)}`
+      );
+      return;
+    }
+
     if (event.key === 'Escape') {
-      if (!settingsModalEl.hidden) {
+      if (!keymapModalEl.hidden) {
+        closeKeymapModal();
+      } else if (!settingsModalEl.hidden) {
         closeSettingsModal();
       } else if (!quickRomModalEl.hidden) {
         closeQuickRomModal();
@@ -429,22 +581,20 @@ function bindEvents(): void {
       return;
     }
     const cleanName = localRomFile.name.replace(/\.[^.]+$/, '');
-    openPlayerOverlay(
-      {
-        type: 'SNK_LAUNCH',
-        gameId: 9001,
-        gameName: cleanName,
-        core: localCoreSelectEl.value || 'arcade',
-        romFile: localRomFile,
-        biosFile: localBiosFile || undefined,
-        dataPath: config.emulatorJsDataUrl,
-        mode: 'local',
-        netplayServerUrl: '',
-        iceServers: config.iceServers,
-        crt: config.defaultCrt,
-      },
-      '本地模式 · 方向键移动 · Z/X/A/S 动作键 · Shift 投币 · Enter 开始'
-    );
+    openPlayerOverlay({
+      type: 'SNK_LAUNCH',
+      gameId: 9001,
+      gameName: cleanName,
+      core: localCoreSelectEl.value || 'arcade',
+      romFile: localRomFile,
+      biosFile: localBiosFile || undefined,
+      dataPath: config.emulatorJsDataUrl,
+      mode: 'local',
+      netplayServerUrl: '',
+      iceServers: config.iceServers,
+      crt: config.defaultCrt,
+      keymap: { ...keymap },
+    });
   });
 
   // Quick local ROM modal
@@ -480,25 +630,39 @@ function bindEvents(): void {
     const bios = quickBiosFile || undefined;
     closeQuickRomModal();
 
-    openPlayerOverlay(
-      {
-        type: 'SNK_LAUNCH',
-        gameId: target.id,
-        gameName: target.title,
-        core: target.core,
-        romFile: rom,
-        biosFile: bios,
-        dataPath: playMode === 'netplay' ? config.emulatorJsNetplayDataUrl : config.emulatorJsDataUrl,
-        mode: playMode === 'netplay' ? 'netplay' : 'local',
-        netplayServerUrl: config.netplayServerUrl,
-        iceServers: config.iceServers,
-        crt: config.defaultCrt,
-      },
-      target.controls
-    );
+    openPlayerOverlay({
+      type: 'SNK_LAUNCH',
+      gameId: target.id,
+      gameName: target.title,
+      core: target.core,
+      romFile: rom,
+      biosFile: bios,
+      dataPath: playMode === 'netplay' ? config.emulatorJsNetplayDataUrl : config.emulatorJsDataUrl,
+      mode: playMode === 'netplay' ? 'netplay' : 'local',
+      netplayServerUrl: config.netplayServerUrl,
+      iceServers: config.iceServers,
+      crt: config.defaultCrt,
+      keymap: { ...keymap },
+    });
   });
 
   // Player bar actions
+  playerKeymapBtn.addEventListener('click', openKeymapModal);
+  closeKeymapBtn.addEventListener('click', closeKeymapModal);
+  doneKeymapBtn.addEventListener('click', closeKeymapModal);
+  keymapModalEl.addEventListener('click', (event: MouseEvent) => {
+    if (event.target === keymapModalEl) {
+      closeKeymapModal();
+    }
+  });
+  resetKeymapBtn.addEventListener('click', () => {
+    keymap = resetKeyMap();
+    listeningAction = null;
+    renderKeymapModal();
+    pushKeyMapToPlayer();
+    showToast('已恢复默认键位（WASD + HJKL）');
+  });
+
   crtCheckboxEl.addEventListener('change', () => {
     activeIframe?.contentWindow?.postMessage(
       { type: 'SNK_CRT', enabled: crtCheckboxEl.checked },

@@ -1,4 +1,10 @@
-import type { PlayerLaunchPayload } from './types';
+import {
+  ACTION_TO_GAMEPAD_BUTTON,
+  ACTION_TO_RETROPAD_ID,
+  normalizeKeyMap,
+  toEjsDefaultControls,
+} from './keymap';
+import type { ArcadeKeyAction, ArcadeKeyMap, PlayerLaunchPayload } from './types';
 
 declare global {
   interface Window {
@@ -17,12 +23,15 @@ declare global {
     EJS_color?: string;
     EJS_backgroundColor?: string;
     EJS_threads?: boolean;
+    EJS_defaultControls?: Record<number, Record<number, { value: number; value2?: string }>>;
+    EJS_Buttons?: Record<string, boolean>;
     EJS_netplayServer?: string;
     EJS_netplayICEServers?: unknown[];
     EJS_ready?: () => void;
     EJS_onGameStart?: () => void;
     EJS_onLoadState?: () => void;
     EJS_emulator?: {
+      controls?: Record<number, Record<number, { value?: number; value2?: string }>>;
       Module?: {
         AL?: {
           currentCtx?: {
@@ -70,6 +79,7 @@ const crtOverlayEl = document.getElementById('crt-overlay') as HTMLElement;
 
 let launched = false;
 let gameStarted = false;
+let activeKeyMap: ArcadeKeyMap = normalizeKeyMap();
 let readyPingTimer: number | undefined;
 let audioWatchTimer: number | undefined;
 
@@ -86,6 +96,34 @@ function hideStatus(): void {
 
 function setCrt(enabled: boolean): void {
   crtOverlayEl.classList.toggle('active', enabled);
+}
+
+function applyKeyMapLive(map: ArcadeKeyMap): void {
+  activeKeyMap = normalizeKeyMap(map);
+  const emu = window.EJS_emulator;
+  if (!emu?.controls) return;
+  if (!emu.controls[0]) {
+    emu.controls[0] = {};
+  }
+  const p1 = emu.controls[0];
+
+  for (const action of Object.keys(ACTION_TO_RETROPAD_ID) as ArcadeKeyAction[]) {
+    const id = ACTION_TO_RETROPAD_ID[action];
+    const existing = p1[id] || {};
+    p1[id] = {
+      ...existing,
+      value: activeKeyMap[action],
+      value2: existing.value2 || ACTION_TO_GAMEPAD_BUTTON[action],
+    };
+  }
+
+  for (const unusedId of [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]) {
+    if (p1[unusedId]) {
+      p1[unusedId].value = 0;
+    } else {
+      p1[unusedId] = { value: 0 };
+    }
+  }
 }
 
 function getAllAudioContexts(): AudioContext[] {
@@ -157,6 +195,7 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   window.clearInterval(readyPingTimer);
 
   setCrt(Boolean(payload.crt));
+  activeKeyMap = normalizeKeyMap(payload.keymap);
 
   const gameSource: string | File | undefined = payload.romFile ?? payload.romUrl;
   if (!gameSource) {
@@ -194,7 +233,7 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
     }
   }
 
-  setStatus(`正在初始化 ${payload.gameName}`, '正在载入街机运行环境，稍后点击“投币启动游戏”即可开始...');
+  setStatus(`正在初始化 ${payload.gameName}`, '正在载入街机运行环境，稍后点击“投币启动”即可开始...');
 
   const normalizedDataPath = payload.dataPath.endsWith('/')
     ? payload.dataPath
@@ -215,6 +254,33 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   window.EJS_backgroundColor = '#090C12';
   // FBNeo is single-threaded; threaded WASM build stalls Neo Geo MVS boot in browsers.
   window.EJS_threads = false;
+  window.EJS_defaultControls = toEjsDefaultControls(activeKeyMap);
+
+  // Keep the in-game toolbar minimal: only pause, restart, save/load state, volume (and netplay when in netplay mode).
+  // Key remapping is handled by the clean top-bar Chinese keymap modal.
+  window.EJS_Buttons = {
+    playPause: true,
+    restart: true,
+    saveState: true,
+    loadState: true,
+    mute: true,
+    volume: true,
+    netplay: payload.mode === 'netplay',
+    gamepad: false,
+    settings: false,
+    cheat: false,
+    cacheManager: false,
+    saveSavFiles: false,
+    loadSavFiles: false,
+    quickSave: false,
+    quickLoad: false,
+    screenshot: false,
+    screenRecord: false,
+    contextMenu: false,
+    diskButton: false,
+    fullscreen: false,
+    exitEmulation: false,
+  };
 
   if (biosSource) {
     window.EJS_biosUrl = biosSource;
@@ -231,11 +297,16 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
 
   window.EJS_ready = () => {
     hideStatus();
+    applyKeyMapLive(activeKeyMap);
   };
 
   window.EJS_onGameStart = () => {
     gameStarted = true;
     hideStatus();
+    // Re-apply custom keymap immediately and after EmulatorJS loadSettings() finishes so stale EJS localStorage cannot revert WASD + HJKL.
+    applyKeyMapLive(activeKeyMap);
+    window.setTimeout(() => applyKeyMapLive(activeKeyMap), 200);
+    window.setTimeout(() => applyKeyMapLive(activeKeyMap), 800);
     startAudioHealthCheck();
     window.parent.postMessage({ type: 'SNK_STARTED', gameId: payload.gameId }, window.location.origin);
   };
@@ -285,15 +356,27 @@ window.addEventListener('error', (event) => {
   }
 });
 
+type PlayerMessage =
+  | PlayerLaunchPayload
+  | { type: 'SNK_CRT'; enabled: boolean }
+  | { type: 'SNK_KEYMAP'; keymap: ArcadeKeyMap }
+  | { type: 'SNK_FOCUS' };
+
 window.addEventListener('message', (event: MessageEvent) => {
   if (event.origin !== window.location.origin) return;
-  const data = event.data as PlayerLaunchPayload | { type: 'SNK_CRT'; enabled: boolean } | null;
+  const data = event.data as PlayerMessage | null;
   if (!data || typeof data !== 'object') return;
 
   if (data.type === 'SNK_LAUNCH') {
     void bootEmulator(data);
   } else if (data.type === 'SNK_CRT') {
     setCrt(Boolean(data.enabled));
+  } else if (data.type === 'SNK_KEYMAP') {
+    applyKeyMapLive(data.keymap);
+  } else if (data.type === 'SNK_FOCUS') {
+    window.focus();
+    const gameEl = document.getElementById('game');
+    gameEl?.focus();
   }
 });
 

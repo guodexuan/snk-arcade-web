@@ -219,7 +219,7 @@
           NEO·HALL 街机厅 · 仅包含开源网页前端与 Docker 部署编排，不包含受版权保护的游戏 ROM 与 BIOS 文件。
         </p>
         <p class="footer-note">
-          默认键位：方向键移动 · Z / X / A / S 对应 A / B / C / D · Shift 投币 · Enter 开始（支持手柄即插即用）
+          默认键位：WASD 移动 · H / J / K / L 对应 轻拳 / 重拳 / 轻脚 / 重脚 · 空格投币 · 回车开始（机台顶部可随时自定义按键，支持手柄即插即用）
         </p>
       </div>
     </footer>
@@ -233,6 +233,7 @@
         </div>
 
         <div class="player-actions">
+          <button type="button" class="bar-btn" id="player-keymap-btn">按键设置</button>
           <label class="crt-toggle">
             <input type="checkbox" id="crt-checkbox" checked />
             <span>CRT 扫描线</span>
@@ -243,6 +244,27 @@
       </div>
 
       <div class="player-frame-wrap" id="player-frame-wrap"></div>
+
+      <!-- Keymap Customization Modal -->
+      <div class="modal-backdrop" id="keymap-modal" hidden role="dialog" aria-modal="true" aria-labelledby="keymap-title">
+        <div class="modal-panel modal-panel-keymap">
+          <div class="modal-header">
+            <h2 id="keymap-title" class="modal-title">按键自定义</h2>
+            <button type="button" class="bar-btn" id="close-keymap-btn">完成</button>
+          </div>
+
+          <p class="body-copy keymap-intro">
+            点击任意键位后再按键盘即可改键，修改立即生效并自动保存，所有街机通用。按 Esc 可取消当前录入。
+          </p>
+
+          <div class="keymap-groups" id="keymap-groups"></div>
+
+          <div class="modal-footer">
+            <button type="button" class="bar-btn" id="reset-keymap-btn">恢复默认（WASD + HJKL）</button>
+            <button type="button" class="primary-btn" id="done-keymap-btn">完成并返回游戏</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Settings Modal -->

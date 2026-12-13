@@ -40,6 +40,22 @@ export interface ArcadeGame {
   cloudretroId: string;
 }
 
+export type ArcadeKeyAction =
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'lp'
+  | 'hp'
+  | 'lk'
+  | 'hk'
+  | 'coin'
+  | 'start'
+  | 'extra1'
+  | 'extra2';
+
+export type ArcadeKeyMap = Record<ArcadeKeyAction, number>;
+
 export interface PlayerLaunchPayload {
   type: 'SNK_LAUNCH';
   gameId: number;
@@ -54,4 +70,5 @@ export interface PlayerLaunchPayload {
   netplayServerUrl: string;
   iceServers: IceServerConfig[];
   crt: boolean;
+  keymap: ArcadeKeyMap;
 }
