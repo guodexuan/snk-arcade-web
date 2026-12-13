@@ -1,6 +1,134 @@
-import type { ArcadeKeyAction, ArcadeKeyMap } from './types';
+import type { ArcadeKeyAction, ArcadeKeyMap, ControlMode } from './types';
 
 const KEYMAP_STORAGE_KEY = 'snk-arcade-web:keymap:v1';
+const CONTROL_MODE_STORAGE_KEY = 'snk-arcade-web:control-mode:v1';
+
+export const MOBILE_CONTROL_SUMMARY = '左下摇杆 · 右侧轻重拳脚 · 底部「投币」→「开始」';
+
+export function detectDeviceControlMode(): ControlMode {
+  const ua = navigator.userAgent || '';
+  const mobileUa = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS|MicroMessenger/i.test(ua);
+  const coarsePointer =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  const hasTouch = (navigator.maxTouchPoints || 0) > 0;
+  const narrowScreen = typeof window.innerWidth === 'number' && window.innerWidth <= 900;
+
+  if (mobileUa || (coarsePointer && hasTouch) || (hasTouch && narrowScreen)) {
+    return 'mobile';
+  }
+  return 'pc';
+}
+
+export function loadControlMode(): { mode: ControlMode; remembered: boolean } {
+  try {
+    const saved = localStorage.getItem(CONTROL_MODE_STORAGE_KEY);
+    if (saved === 'mobile' || saved === 'pc') {
+      return { mode: saved, remembered: true };
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
+
+  const detected = detectDeviceControlMode();
+  try {
+    localStorage.setItem(CONTROL_MODE_STORAGE_KEY, detected);
+  } catch {
+    // Ignore storage write errors.
+  }
+  return { mode: detected, remembered: false };
+}
+
+export function saveControlMode(mode: ControlMode): void {
+  try {
+    localStorage.setItem(CONTROL_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage write errors.
+  }
+}
+
+// Custom mobile virtual gamepad for SNK Neo Geo / Capcom CPS / IGS PGM:
+// - Explicit 「投币」(Coin = 2) and 「开始」(Start = 3) pills
+// - Ergonomic 2x2 轻拳(A=0) / 重拳(C=1) / 轻脚(B=8) / 重脚(D=9)
+// - Smooth left arcade stick zone
+// - Zero Fast / Slow / Rewind speed buttons (strictly normal 60 FPS arcade speed)
+export const MOBILE_VIRTUAL_GAMEPAD = [
+  {
+    type: 'zone',
+    id: 'dpad',
+    location: 'left',
+    left: '50%',
+    top: '50%',
+    joystickInput: false,
+    color: 'rgba(255, 255, 255, 0.55)',
+    inputValues: [4, 5, 6, 7],
+  },
+  {
+    type: 'button',
+    text: '轻拳',
+    id: 'lp',
+    location: 'right',
+    left: 8,
+    top: 8,
+    fontSize: 14,
+    bold: true,
+    input_value: 0,
+  },
+  {
+    type: 'button',
+    text: '重拳',
+    id: 'hp',
+    location: 'right',
+    left: 80,
+    top: 8,
+    fontSize: 14,
+    bold: true,
+    input_value: 1,
+  },
+  {
+    type: 'button',
+    text: '轻脚',
+    id: 'lk',
+    location: 'right',
+    left: 8,
+    top: 78,
+    fontSize: 14,
+    bold: true,
+    input_value: 8,
+  },
+  {
+    type: 'button',
+    text: '重脚',
+    id: 'hk',
+    location: 'right',
+    left: 80,
+    top: 78,
+    fontSize: 14,
+    bold: true,
+    input_value: 9,
+  },
+  {
+    type: 'button',
+    text: '投币',
+    id: 'coin',
+    location: 'center',
+    left: 0,
+    fontSize: 13,
+    bold: true,
+    block: true,
+    input_value: 2,
+  },
+  {
+    type: 'button',
+    text: '开始',
+    id: 'start',
+    location: 'center',
+    left: 84,
+    fontSize: 13,
+    bold: true,
+    block: true,
+    input_value: 3,
+  },
+];
 
 // Verified against FBNeo libretro (d_neogeo.cpp + retro_input.cpp RETROPAD_CLASSIC):
 // Button A (轻拳) = FIRE01 = JOYPAD_B (0)
@@ -179,8 +307,9 @@ export function toEjsDefaultControls(
     };
   }
 
-  // Clear unused triggers, analog sticks (16..23), and quick hotkeys (24..29)
-  // so H / J / K / L / U / I never collide with EmulatorJS's default stick bindings.
+  // Clear unused triggers, analog sticks (16..23), and quick/speed hotkeys (24..29)
+  // so H / J / K / L / U / I never collide with EmulatorJS's default stick bindings
+  // and Fast Forward / Slow Motion / Rewind stay disabled at normal arcade speed.
   for (const unusedId of [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]) {
     p1[unusedId] = { value: 0 };
   }

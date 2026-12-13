@@ -78,6 +78,83 @@
         white-space: nowrap;
       }
 
+      /* Mobile touch controls: high transparency, crisp arcade labels, zero speed buttons */
+      body[data-control-mode='pc'] #game .ejs_virtualGamepad_parent {
+        display: none !important;
+      }
+
+      #game .ejs_virtualGamepad_parent {
+        bottom: 44px !important;
+        pointer-events: none;
+      }
+
+      #game .ejs_virtualGamepad_left,
+      #game .ejs_virtualGamepad_right,
+      #game .ejs_virtualGamepad_bottom {
+        pointer-events: auto;
+      }
+
+      #game .ejs_virtualGamepad_left {
+        left: 14px !important;
+        bottom: 56px !important;
+        width: 126px !important;
+        height: 126px !important;
+      }
+
+      #game .ejs_virtualGamepad_left .nipple {
+        opacity: 0.34 !important;
+      }
+
+      #game .ejs_virtualGamepad_right {
+        right: 12px !important;
+        bottom: 54px !important;
+        width: 146px !important;
+        height: 144px !important;
+      }
+
+      #game .ejs_virtualGamepad_bottom {
+        bottom: 10px !important;
+        left: 50% !important;
+        width: 158px !important;
+        height: 34px !important;
+        margin-left: -79px !important;
+      }
+
+      #game .ejs_virtualGamepad_button {
+        width: 56px !important;
+        height: 56px !important;
+        line-height: 54px !important;
+        border-radius: 50% !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.55) !important;
+        background-color: rgba(12, 16, 24, 0.24) !important;
+        color: rgba(255, 255, 255, 0.94) !important;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+        opacity: 0.36 !important;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+        transition: opacity 90ms ease-out, background-color 90ms ease-out, border-color 90ms ease-out !important;
+      }
+
+      #game .ejs_virtualGamepad_button.b_coin,
+      #game .ejs_virtualGamepad_button.b_start {
+        width: 74px !important;
+        height: 32px !important;
+        line-height: 30px !important;
+        border-radius: 999px !important;
+        font-size: 13px !important;
+      }
+
+      #game .ejs_virtualGamepad_button.b_coin {
+        border-color: rgba(245, 183, 0, 0.75) !important;
+        color: #fde68a !important;
+      }
+
+      #game .ejs_virtualGamepad_button.ejs_virtualGamepad_button_down {
+        opacity: 0.82 !important;
+        background-color: rgba(230, 46, 45, 0.48) !important;
+        border-color: rgba(255, 255, 255, 0.95) !important;
+      }
+
       #status {
         position: absolute;
         inset: 0;

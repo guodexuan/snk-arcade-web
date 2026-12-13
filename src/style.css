@@ -770,6 +770,58 @@ code {
   width: min(560px, 100%);
 }
 
+.control-mode-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.control-mode-bar .segmented {
+  width: 100%;
+}
+
+.control-mode-bar .seg-item {
+  flex: 1 1 50%;
+  text-align: center;
+}
+
+.control-mode-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.mobile-guide-card {
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+}
+
+.mobile-guide-title {
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mobile-guide-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.mobile-guide-list strong {
+  color: var(--text-primary);
+}
+
 .keymap-intro {
   margin-bottom: 16px;
   font-size: var(--text-sm);
@@ -920,6 +972,30 @@ code {
   .search-input {
     flex: 1 1 auto;
     width: auto;
+  }
+
+  .player-bar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .player-meta {
+    gap: 6px;
+  }
+
+  .player-controls-hint {
+    font-size: 12px;
+  }
+
+  .player-actions {
+    gap: 8px;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .bar-btn {
+    padding: 6px 10px;
+    font-size: 13px;
   }
 }
 

@@ -249,15 +249,38 @@
       <div class="modal-backdrop" id="keymap-modal" hidden role="dialog" aria-modal="true" aria-labelledby="keymap-title">
         <div class="modal-panel modal-panel-keymap">
           <div class="modal-header">
-            <h2 id="keymap-title" class="modal-title">按键自定义</h2>
+            <h2 id="keymap-title" class="modal-title">按键与操作模式</h2>
             <button type="button" class="bar-btn" id="close-keymap-btn">完成</button>
           </div>
 
-          <p class="body-copy keymap-intro">
-            点击任意键位后再按键盘即可改键，修改立即生效并自动保存，所有街机通用。按 Esc 可取消当前录入。
-          </p>
+          <div class="control-mode-bar">
+            <div class="segmented" role="radiogroup" aria-label="操作模式" id="control-mode-segmented">
+              <button type="button" class="seg-item" data-control-mode="pc" role="radio" aria-checked="false">
+                电脑键盘模式
+              </button>
+              <button type="button" class="seg-item" data-control-mode="mobile" role="radio" aria-checked="false">
+                手机触屏模式
+              </button>
+            </div>
+            <p class="control-mode-note" id="control-mode-note">已自动检测并记忆当前设备模式</p>
+          </div>
 
-          <div class="keymap-groups" id="keymap-groups"></div>
+          <div id="pc-keymap-panel">
+            <p class="body-copy keymap-intro">
+              点击任意键位后再按键盘即可改键，修改立即生效并自动保存，所有街机通用。按 Esc 可取消当前录入。
+            </p>
+            <div class="keymap-groups" id="keymap-groups"></div>
+          </div>
+
+          <div id="mobile-keymap-panel" class="mobile-guide-card" hidden>
+            <p class="mobile-guide-title">手机触屏街机按键说明</p>
+            <ul class="mobile-guide-list">
+              <li><strong>左下摇杆</strong>：控制角色移动、下蹲、跳跃与搓招。</li>
+              <li><strong>右侧四键</strong>：上排 <code>轻拳 / 重拳</code>，下排 <code>轻脚 / 重脚</code>。</li>
+              <li><strong>底部中区</strong>：先点 <code>投币</code>，再点 <code>开始</code> 即可开打。</li>
+              <li>已自动隐藏快慢速调节，保持原汁原味正常街机速度，按键采用高透明悬浮不遮挡画面。</li>
+            </ul>
+          </div>
 
           <div class="modal-footer">
             <button type="button" class="bar-btn" id="reset-keymap-btn">恢复默认（WASD + HJKL）</button>

@@ -1,10 +1,11 @@
 import {
   ACTION_TO_GAMEPAD_BUTTON,
   ACTION_TO_RETROPAD_ID,
+  MOBILE_VIRTUAL_GAMEPAD,
   normalizeKeyMap,
   toEjsDefaultControls,
 } from './keymap';
-import type { ArcadeKeyAction, ArcadeKeyMap, PlayerLaunchPayload } from './types';
+import type { ArcadeKeyAction, ArcadeKeyMap, ControlMode, PlayerLaunchPayload } from './types';
 
 declare global {
   interface Window {
@@ -23,6 +24,8 @@ declare global {
     EJS_color?: string;
     EJS_backgroundColor?: string;
     EJS_threads?: boolean;
+    EJS_browserMode?: number | string;
+    EJS_VirtualGamepadSettings?: unknown[];
     EJS_defaultControls?: Record<number, Record<number, { value: number; value2?: string }>>;
     EJS_Buttons?: Record<string, boolean>;
     EJS_netplayServer?: string;
@@ -32,6 +35,9 @@ declare global {
     EJS_onLoadState?: () => void;
     EJS_emulator?: {
       controls?: Record<number, Record<number, { value?: number; value2?: string }>>;
+      frontend?: {
+        toggleVirtualGamepad?: (show: boolean) => void;
+      };
       Module?: {
         AL?: {
           currentCtx?: {
@@ -80,6 +86,7 @@ const crtOverlayEl = document.getElementById('crt-overlay') as HTMLElement;
 let launched = false;
 let gameStarted = false;
 let activeKeyMap: ArcadeKeyMap = normalizeKeyMap();
+let activeControlMode: ControlMode = 'pc';
 let readyPingTimer: number | undefined;
 let audioWatchTimer: number | undefined;
 
@@ -96,6 +103,12 @@ function hideStatus(): void {
 
 function setCrt(enabled: boolean): void {
   crtOverlayEl.classList.toggle('active', enabled);
+}
+
+function applyControlModeLive(mode: ControlMode): void {
+  activeControlMode = mode === 'mobile' ? 'mobile' : 'pc';
+  document.body.dataset.controlMode = activeControlMode;
+  window.EJS_emulator?.frontend?.toggleVirtualGamepad?.(activeControlMode === 'mobile');
 }
 
 function applyKeyMapLive(map: ArcadeKeyMap): void {
@@ -196,6 +209,7 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
 
   setCrt(Boolean(payload.crt));
   activeKeyMap = normalizeKeyMap(payload.keymap);
+  applyControlModeLive(payload.controlMode || 'pc');
 
   const gameSource: string | File | undefined = payload.romFile ?? payload.romUrl;
   if (!gameSource) {
@@ -254,6 +268,9 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   window.EJS_backgroundColor = '#090C12';
   // FBNeo is single-threaded; threaded WASM build stalls Neo Geo MVS boot in browsers.
   window.EJS_threads = false;
+  // Deterministic mobile/PC control mode + custom arcade touch pad (Coin/Start + 4-button, no Fast/Slow).
+  window.EJS_browserMode = activeControlMode === 'mobile' ? 1 : 2;
+  window.EJS_VirtualGamepadSettings = MOBILE_VIRTUAL_GAMEPAD;
   window.EJS_defaultControls = toEjsDefaultControls(activeKeyMap);
 
   // Keep the in-game toolbar minimal: only pause, restart, save/load state, volume (and netplay when in netplay mode).
@@ -298,15 +315,23 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   window.EJS_ready = () => {
     hideStatus();
     applyKeyMapLive(activeKeyMap);
+    applyControlModeLive(activeControlMode);
   };
 
   window.EJS_onGameStart = () => {
     gameStarted = true;
     hideStatus();
-    // Re-apply custom keymap immediately and after EmulatorJS loadSettings() finishes so stale EJS localStorage cannot revert WASD + HJKL.
+    // Re-apply custom keymap & control mode immediately and after EmulatorJS loadSettings() finishes.
     applyKeyMapLive(activeKeyMap);
-    window.setTimeout(() => applyKeyMapLive(activeKeyMap), 200);
-    window.setTimeout(() => applyKeyMapLive(activeKeyMap), 800);
+    applyControlModeLive(activeControlMode);
+    window.setTimeout(() => {
+      applyKeyMapLive(activeKeyMap);
+      applyControlModeLive(activeControlMode);
+    }, 200);
+    window.setTimeout(() => {
+      applyKeyMapLive(activeKeyMap);
+      applyControlModeLive(activeControlMode);
+    }, 800);
     startAudioHealthCheck();
     window.parent.postMessage({ type: 'SNK_STARTED', gameId: payload.gameId }, window.location.origin);
   };
@@ -360,6 +385,7 @@ type PlayerMessage =
   | PlayerLaunchPayload
   | { type: 'SNK_CRT'; enabled: boolean }
   | { type: 'SNK_KEYMAP'; keymap: ArcadeKeyMap }
+  | { type: 'SNK_CONTROL_MODE'; controlMode: ControlMode }
   | { type: 'SNK_FOCUS' };
 
 window.addEventListener('message', (event: MessageEvent) => {
@@ -373,6 +399,8 @@ window.addEventListener('message', (event: MessageEvent) => {
     setCrt(Boolean(data.enabled));
   } else if (data.type === 'SNK_KEYMAP') {
     applyKeyMapLive(data.keymap);
+  } else if (data.type === 'SNK_CONTROL_MODE') {
+    applyControlModeLive(data.controlMode);
   } else if (data.type === 'SNK_FOCUS') {
     window.focus();
     const gameEl = document.getElementById('game');

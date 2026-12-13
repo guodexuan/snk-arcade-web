@@ -54,6 +54,8 @@ export type ArcadeKeyAction =
   | 'extra1'
   | 'extra2';
 
+export type ControlMode = 'pc' | 'mobile';
+
 export type ArcadeKeyMap = Record<ArcadeKeyAction, number>;
 
 export interface PlayerLaunchPayload {
@@ -71,4 +73,5 @@ export interface PlayerLaunchPayload {
   iceServers: IceServerConfig[];
   crt: boolean;
   keymap: ArcadeKeyMap;
+  controlMode: ControlMode;
 }

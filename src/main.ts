@@ -10,10 +10,13 @@ import {
 } from './config';
 import {
   KEYMAP_GROUPS,
+  MOBILE_CONTROL_SUMMARY,
   formatKeyCodeLabel,
   formatKeySummary,
+  loadControlMode,
   loadKeyMap,
   resetKeyMap,
+  saveControlMode,
   saveKeyMap,
 } from './keymap';
 import { buildMarqueeSvg } from './marquee';
@@ -21,15 +24,20 @@ import type {
   ArcadeGame,
   ArcadeKeyAction,
   ArcadeKeyMap,
+  ControlMode,
   IceServerConfig,
   PlayMode,
   PlayerLaunchPayload,
   RuntimeConfig,
 } from './types';
 
+const initialControlMode = loadControlMode();
+
 let games: ArcadeGame[] = [];
 let config: RuntimeConfig;
 let keymap: ArcadeKeyMap = loadKeyMap();
+let controlMode: ControlMode = initialControlMode.mode;
+let controlModeRemembered: boolean = initialControlMode.remembered;
 let listeningAction: ArcadeKeyAction | null = null;
 let activePlatform: 'all' | 'neogeo' | 'cps' | 'pgm' = 'all';
 let activeGenre = 'all';
@@ -76,6 +84,10 @@ const playerFullscreenBtn = document.getElementById('player-fullscreen-btn') as 
 const playerCloseBtn = document.getElementById('player-close-btn') as HTMLButtonElement;
 
 const keymapModalEl = document.getElementById('keymap-modal') as HTMLElement;
+const controlModeSegmentedEl = document.getElementById('control-mode-segmented') as HTMLElement;
+const controlModeNoteEl = document.getElementById('control-mode-note') as HTMLElement;
+const pcKeymapPanelEl = document.getElementById('pc-keymap-panel') as HTMLElement;
+const mobileKeymapPanelEl = document.getElementById('mobile-keymap-panel') as HTMLElement;
 const keymapGroupsEl = document.getElementById('keymap-groups') as HTMLElement;
 const closeKeymapBtn = document.getElementById('close-keymap-btn') as HTMLButtonElement;
 const doneKeymapBtn = document.getElementById('done-keymap-btn') as HTMLButtonElement;
@@ -267,6 +279,7 @@ function handleGameSelect(game: ArcadeGame): void {
     iceServers: config.iceServers,
     crt: crtCheckboxEl.checked,
     keymap: { ...keymap },
+    controlMode,
   });
 }
 
@@ -302,7 +315,8 @@ function closeQuickRomModal(): void {
 }
 
 function syncPlayerKeyHint(): void {
-  playerGameControlsEl.textContent = formatKeySummary(keymap);
+  playerGameControlsEl.textContent =
+    controlMode === 'mobile' ? MOBILE_CONTROL_SUMMARY : formatKeySummary(keymap);
 }
 
 function pushKeyMapToPlayer(): void {
@@ -316,7 +330,39 @@ function pushKeyMapToPlayer(): void {
   syncPlayerKeyHint();
 }
 
+function pushControlModeToPlayer(): void {
+  if (pendingLaunch) {
+    pendingLaunch = { ...pendingLaunch, controlMode };
+  }
+  activeIframe?.contentWindow?.postMessage(
+    { type: 'SNK_CONTROL_MODE', controlMode },
+    window.location.origin
+  );
+  syncPlayerKeyHint();
+}
+
 function renderKeymapModal(): void {
+  const buttons = controlModeSegmentedEl.querySelectorAll<HTMLButtonElement>('[data-control-mode]');
+  buttons.forEach((btn) => {
+    const isActive = btn.dataset.controlMode === controlMode;
+    btn.classList.toggle('is-active', isActive);
+    btn.setAttribute('aria-checked', String(isActive));
+  });
+
+  const modeLabel = controlMode === 'mobile' ? '手机触屏模式' : '电脑键盘模式';
+  controlModeNoteEl.textContent = controlModeRemembered
+    ? `当前为${modeLabel}（已记忆偏好，可随时切换并立即生效）`
+    : `已自动检测为${modeLabel}并记忆（如连接键盘或手柄可随时切换）`;
+
+  const isMobile = controlMode === 'mobile';
+  pcKeymapPanelEl.hidden = isMobile;
+  mobileKeymapPanelEl.hidden = !isMobile;
+  resetKeymapBtn.hidden = isMobile;
+
+  if (isMobile) {
+    return;
+  }
+
   keymapGroupsEl.innerHTML = '';
   const fragment = document.createDocumentFragment();
 
@@ -594,6 +640,7 @@ function bindEvents(): void {
       iceServers: config.iceServers,
       crt: config.defaultCrt,
       keymap: { ...keymap },
+      controlMode,
     });
   });
 
@@ -643,6 +690,7 @@ function bindEvents(): void {
       iceServers: config.iceServers,
       crt: config.defaultCrt,
       keymap: { ...keymap },
+      controlMode,
     });
   });
 
@@ -650,6 +698,19 @@ function bindEvents(): void {
   playerKeymapBtn.addEventListener('click', openKeymapModal);
   closeKeymapBtn.addEventListener('click', closeKeymapModal);
   doneKeymapBtn.addEventListener('click', closeKeymapModal);
+  controlModeSegmentedEl.addEventListener('click', (event: MouseEvent) => {
+    const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-control-mode]');
+    if (!btn) return;
+    const nextMode = btn.dataset.controlMode === 'mobile' ? 'mobile' : 'pc';
+    if (nextMode === controlMode) return;
+    controlMode = nextMode;
+    controlModeRemembered = true;
+    listeningAction = null;
+    saveControlMode(controlMode);
+    renderKeymapModal();
+    pushControlModeToPlayer();
+    showToast(controlMode === 'mobile' ? '已切换并记忆为手机触屏模式' : '已切换并记忆为电脑键盘模式');
+  });
   keymapModalEl.addEventListener('click', (event: MouseEvent) => {
     if (event.target === keymapModalEl) {
       closeKeymapModal();
