@@ -17,6 +17,13 @@
     />
   </head>
   <body>
+    <!-- Full-Viewport Dynamic Selected Game Backdrop -->
+    <div class="page-backdrop" id="page-backdrop" aria-hidden="true">
+      <div class="page-backdrop-layer is-visible" id="page-backdrop-a"></div>
+      <div class="page-backdrop-layer" id="page-backdrop-b"></div>
+      <div class="page-backdrop-scrim"></div>
+    </div>
+
     <header class="topbar" id="topbar">
       <div class="topbar-inner">
         <a href="#library" class="brand" aria-label="NEO·HALL 首页">
@@ -58,9 +65,6 @@
       <main class="steam-main">
         <!-- Featured Game Hero Spotlight -->
         <section class="steam-hero" id="steam-hero" aria-label="当前选中游戏">
-          <div class="hero-backdrop" id="hero-backdrop"></div>
-          <div class="hero-scrim" aria-hidden="true"></div>
-
           <div class="hero-content">
             <h1 class="hero-title" id="hero-title">拳皇 '97</h1>
             <p class="hero-meta" id="hero-meta">1997 · 格斗</p>
@@ -68,7 +72,7 @@
             <div class="hero-action-row">
               <button type="button" class="steam-play-btn" id="hero-play-btn">
                 <span class="play-triangle" aria-hidden="true">▶</span>
-                <span>开始游戏</span>
+                <span>进入游戏</span>
               </button>
             </div>
           </div>

@@ -49,6 +49,14 @@ let searchTerm = '';
 let activeIframe: HTMLIFrameElement | null = null;
 let pendingLaunch: PlayerLaunchPayload | null = null;
 let toastTimer: number | undefined;
+let actionOpenSlug: string | null = null;
+let activeBackdropSlot: 'a' | 'b' = 'a';
+let activeBackdropValue = '';
+let backdropRequestSeq = 0;
+
+// Full-Viewport Dynamic Backdrop
+const pageBackdropA = document.getElementById('page-backdrop-a') as HTMLElement;
+const pageBackdropB = document.getElementById('page-backdrop-b') as HTMLElement;
 
 // Header
 const siteTitleEl = document.getElementById('site-title') as HTMLElement;
@@ -62,7 +70,6 @@ const allGamesHeadingEl = document.getElementById('all-games-heading') as HTMLEl
 const sidebarListEl = document.getElementById('sidebar-list') as HTMLElement;
 
 // Hero Spotlight
-const heroBackdropEl = document.getElementById('hero-backdrop') as HTMLElement;
 const heroTitleEl = document.getElementById('hero-title') as HTMLElement;
 const heroMetaEl = document.getElementById('hero-meta') as HTMLElement;
 const heroPlayBtn = document.getElementById('hero-play-btn') as HTMLButtonElement;
@@ -135,17 +142,63 @@ function syncControlsHint(): void {
     controlMode === 'mobile' ? MOBILE_CONTROL_SUMMARY : formatKeySummary(keymap);
 }
 
-function selectHeroGame(game: ArcadeGame): void {
+function applyPageBackdrop(bgValue: string): void {
+  if (bgValue === activeBackdropValue) return;
+  activeBackdropValue = bgValue;
+
+  const currentEl = activeBackdropSlot === 'a' ? pageBackdropA : pageBackdropB;
+  const nextEl = activeBackdropSlot === 'a' ? pageBackdropB : pageBackdropA;
+
+  if (!currentEl.style.backgroundImage) {
+    currentEl.style.backgroundImage = bgValue;
+    currentEl.classList.add('is-visible');
+    nextEl.classList.remove('is-visible');
+    return;
+  }
+
+  nextEl.style.backgroundImage = bgValue;
+  nextEl.classList.add('is-visible');
+  currentEl.classList.remove('is-visible');
+  activeBackdropSlot = activeBackdropSlot === 'a' ? 'b' : 'a';
+}
+
+function setFullPageBackdrop(game: ArcadeGame): void {
+  const coverUrl = resolveCoverUrl(config, game.cover);
+  const fallbackGradient = `linear-gradient(135deg, ${game.palette[0]}, ${game.palette[1]})`;
+
+  if (!coverUrl) {
+    applyPageBackdrop(fallbackGradient);
+    return;
+  }
+
+  const bgValue = `url("${coverUrl}")`;
+  if (bgValue === activeBackdropValue) return;
+
+  const reqId = ++backdropRequestSeq;
+  const preloader = new Image();
+  preloader.onload = () => {
+    if (reqId !== backdropRequestSeq) return;
+    applyPageBackdrop(bgValue);
+  };
+  preloader.onerror = () => {
+    if (reqId !== backdropRequestSeq) return;
+    applyPageBackdrop(fallbackGradient);
+  };
+  preloader.src = coverUrl;
+  if (preloader.complete && preloader.naturalWidth > 0) {
+    applyPageBackdrop(bgValue);
+  }
+}
+
+function selectHeroGame(game: ArcadeGame, options: { revealCardAction?: boolean } = {}): void {
   selectedGame = game;
+  if (options.revealCardAction) {
+    actionOpenSlug = game.slug;
+  }
+
   heroTitleEl.textContent = game.title;
   heroMetaEl.textContent = `${game.year} · ${game.genre}`;
-
-  const coverUrl = resolveCoverUrl(config, game.cover);
-  if (coverUrl) {
-    heroBackdropEl.style.backgroundImage = `url("${coverUrl}")`;
-  } else {
-    heroBackdropEl.style.backgroundImage = `linear-gradient(135deg, ${game.palette[0]}, ${game.palette[1]})`;
-  }
+  setFullPageBackdrop(game);
 
   sidebarListEl.querySelectorAll<HTMLButtonElement>('.sidebar-item').forEach((btn) => {
     btn.classList.toggle('is-selected', btn.dataset.slug === game.slug);
@@ -153,8 +206,12 @@ function selectHeroGame(game: ArcadeGame): void {
   recentListEl.querySelectorAll<HTMLButtonElement>('.sidebar-item').forEach((btn) => {
     btn.classList.toggle('is-selected', btn.dataset.slug === game.slug);
   });
-  cabinetGridEl.querySelectorAll<HTMLButtonElement>('.cabinet-tile').forEach((tile) => {
-    tile.classList.toggle('is-selected', tile.dataset.slug === game.slug);
+  cabinetGridEl.querySelectorAll<HTMLElement>('.cabinet-tile').forEach((tile) => {
+    const isSel = tile.dataset.slug === game.slug;
+    const isOpen = actionOpenSlug !== null && tile.dataset.slug === actionOpenSlug;
+    tile.classList.toggle('is-selected', isSel);
+    tile.classList.toggle('is-action-open', isOpen);
+    tile.setAttribute('aria-pressed', String(isSel));
   });
 }
 
@@ -184,7 +241,7 @@ function buildSidebarItem(game: ArcadeGame): HTMLLIElement {
   btn.appendChild(name);
 
   btn.addEventListener('click', () => {
-    selectHeroGame(game);
+    selectHeroGame(game, { revealCardAction: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   btn.addEventListener('dblclick', () => {
@@ -258,17 +315,33 @@ function renderCatalog(): void {
 
   const fragment = document.createDocumentFragment();
   for (const game of filtered) {
-    const tile = document.createElement('button');
-    tile.type = 'button';
+    const tile = document.createElement('article');
     tile.className = 'cabinet-tile';
+    tile.tabIndex = 0;
+    tile.setAttribute('role', 'button');
+    tile.setAttribute('aria-label', `预览 ${game.title}`);
     tile.dataset.slug = game.slug;
-    if (selectedGame?.slug === game.slug) {
+
+    const isSel = selectedGame?.slug === game.slug;
+    const isOpen = actionOpenSlug !== null && actionOpenSlug === game.slug;
+    if (isSel) {
       tile.classList.add('is-selected');
     }
+    if (isOpen) {
+      tile.classList.add('is-action-open');
+    }
+    tile.setAttribute('aria-pressed', String(isSel));
 
     tile.addEventListener('click', () => {
-      selectHeroGame(game);
-      handleGameLaunch(game);
+      selectHeroGame(game, { revealCardAction: true });
+    });
+
+    tile.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (event.target !== tile) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        selectHeroGame(game, { revealCardAction: true });
+      }
     });
 
     const media = document.createElement('div');
@@ -288,6 +361,21 @@ function renderCatalog(): void {
       media.innerHTML = buildMarqueeSvg(game);
     }
 
+    const actionOverlay = document.createElement('div');
+    actionOverlay.className = 'card-action-overlay';
+
+    const enterBtn = document.createElement('button');
+    enterBtn.type = 'button';
+    enterBtn.className = 'card-enter-btn';
+    enterBtn.innerHTML = '<span class="play-triangle" aria-hidden="true">▶</span><span>进入游戏</span>';
+    enterBtn.addEventListener('click', (event: MouseEvent) => {
+      event.stopPropagation();
+      selectHeroGame(game, { revealCardAction: true });
+      handleGameLaunch(game);
+    });
+    actionOverlay.appendChild(enterBtn);
+    media.appendChild(actionOverlay);
+
     const info = document.createElement('div');
     info.className = 'cabinet-info';
 
@@ -303,7 +391,7 @@ function renderCatalog(): void {
     year.textContent = `${game.year}`;
 
     head.append(name, year);
-    info.append(head);
+    info.appendChild(head);
     tile.append(media, info);
     fragment.appendChild(tile);
   }

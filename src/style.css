@@ -83,14 +83,61 @@ textarea {
   display: none !important;
 }
 
+/* Full-Viewport Dynamic Selected Game Backdrop */
+.page-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: #0d141d;
+}
+
+.page-backdrop-layer {
+  position: absolute;
+  inset: -14px;
+  background-size: cover;
+  background-position: center 22%;
+  opacity: 0;
+  transform: scale(1.035);
+  transition: opacity 420ms var(--ease-out), transform 520ms var(--ease-out);
+  will-change: opacity, transform;
+}
+
+.page-backdrop-layer.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.page-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(13, 20, 29, 0.88) 0%,
+      rgba(13, 20, 29, 0.5) 36%,
+      rgba(13, 20, 29, 0.14) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(13, 20, 29, 0.12) 0%,
+      rgba(16, 25, 36, 0.42) 38%,
+      rgba(18, 28, 41, 0.8) 66%,
+      rgba(18, 28, 41, 0.88) 100%
+    );
+}
+
 /* Minimal Steam Top Bar */
 .topbar {
   position: sticky;
   top: 0;
   z-index: 40;
   height: var(--topbar-h);
-  background: var(--bg-topbar);
-  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(19, 24, 33, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(158, 179, 200, 0.14);
 }
 
 .topbar-inner {
@@ -138,7 +185,7 @@ textarea {
   padding: 0 12px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  background: var(--bg-input);
+  background: rgba(16, 24, 34, 0.78);
   color: var(--text-primary);
   font-size: var(--text-sm);
   transition: border-color 150ms var(--ease-out);
@@ -154,7 +201,7 @@ textarea {
   padding: 0 14px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background: rgba(33, 50, 69, 0.78);
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -170,6 +217,8 @@ textarea {
 
 /* Steam 2-Pane Library Shell */
 .steam-shell {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 244px minmax(0, 1fr);
   min-height: calc(100dvh - var(--topbar-h));
@@ -182,7 +231,9 @@ textarea {
   height: calc(100dvh - var(--topbar-h));
   display: flex;
   flex-direction: column;
-  background: var(--bg-sidebar);
+  background: rgba(16, 24, 35, 0.76);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-right: 1px solid var(--border-subtle);
 }
 
@@ -231,12 +282,12 @@ textarea {
 }
 
 .sidebar-item:hover {
-  background: rgba(102, 192, 244, 0.1);
+  background: rgba(102, 192, 244, 0.12);
   color: var(--text-primary);
 }
 
 .sidebar-item.is-selected {
-  background: rgba(102, 192, 244, 0.2);
+  background: rgba(102, 192, 244, 0.24);
   color: #ffffff;
   font-weight: 700;
 }
@@ -263,48 +314,21 @@ textarea {
   flex-direction: column;
 }
 
-/* Steam Featured Game Spotlight Hero */
+/* Steam Featured Game Spotlight Hero (transparent over full-page backdrop) */
 .steam-hero {
   position: relative;
-  min-height: 330px;
+  min-height: 360px;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
-  border-bottom: 1px solid var(--border-subtle);
-  background: #101822;
-}
-
-.hero-backdrop {
-  position: absolute;
-  inset: 0;
-  background-size: cover;
-  background-position: center;
-  transition: opacity 220ms var(--ease-out);
-}
-
-.hero-scrim {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(23, 30, 41, 0.94) 0%,
-      rgba(23, 30, 41, 0.68) 38%,
-      rgba(23, 30, 41, 0.14) 100%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(23, 26, 33, 0.08) 0%,
-      rgba(27, 40, 56, 0.45) 72%,
-      #1b2838 100%
-    );
+  background: transparent;
 }
 
 .hero-content {
   position: relative;
   z-index: 2;
   width: 100%;
-  padding: 36px 36px 28px;
+  padding: 40px 36px 30px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -440,25 +464,28 @@ textarea {
   flex-direction: column;
   text-align: left;
   padding: 0;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid rgba(158, 179, 200, 0.16);
   border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  background: rgba(24, 37, 52, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   overflow: hidden;
   cursor: pointer;
   color: inherit;
-  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
 }
 
 .cabinet-tile:hover,
 .cabinet-tile:focus-visible {
   transform: translateY(-4px);
   border-color: var(--accent-steam);
-  background: var(--bg-surface-hover);
+  background: rgba(34, 52, 72, 0.9);
   outline: none;
 }
 
 .cabinet-tile.is-selected {
   border-color: var(--accent-steam);
+  box-shadow: 0 0 0 2px rgba(102, 192, 244, 0.28), 0 14px 32px rgba(0, 0, 0, 0.42);
 }
 
 .cabinet-media {
@@ -479,8 +506,65 @@ textarea {
   transition: transform 240ms var(--ease-out);
 }
 
-.cabinet-tile:hover .cabinet-media img {
+.cabinet-tile:hover .cabinet-media img,
+.cabinet-tile.is-action-open .cabinet-media img {
   transform: scale(1.04);
+}
+
+.card-action-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: radial-gradient(
+    circle at center,
+    rgba(10, 16, 24, 0.42) 0%,
+    rgba(10, 16, 24, 0.68) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms var(--ease-out);
+}
+
+.cabinet-tile.is-action-open .card-action-overlay {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.card-enter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(180deg, var(--accent-play-top) 0%, var(--accent-play-bot) 100%);
+  color: #ffffff;
+  font-size: var(--text-base);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 4px 14px rgba(88, 138, 27, 0.42);
+  transform: translateY(6px) scale(0.95);
+  transition: transform 180ms var(--ease-out), filter 150ms var(--ease-out);
+}
+
+.cabinet-tile.is-action-open .card-enter-btn {
+  transform: translateY(0) scale(1);
+}
+
+.card-enter-btn:hover {
+  filter: brightness(1.12);
+  transform: scale(1.03);
+}
+
+.card-enter-btn:active {
+  transform: scale(0.98);
 }
 
 .cabinet-info {
@@ -857,7 +941,7 @@ textarea {
   }
 
   .steam-hero {
-    min-height: 230px;
+    min-height: 248px;
   }
 
   .hero-content {
@@ -875,6 +959,13 @@ textarea {
   .capsule-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  .card-enter-btn {
+    height: 34px;
+    padding: 0 14px;
+    font-size: var(--text-sm);
+    gap: 6px;
   }
 
   .cabinet-info {
