@@ -12,8 +12,12 @@
     "rom": "kof97.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#1E0B14", "#B91C1C", "#F5B700"],
+    "cover": "/covers/kof97.webp",
+    "palette": [
+      "#1E0B14",
+      "#B91C1C",
+      "#F5B700"
+    ],
     "controls": "A 轻拳 · B 轻脚 · C 重拳 · D 重脚 · AB 闪避 · BC 爆气",
     "cloudretroId": "kof97"
   },
@@ -30,8 +34,12 @@
     "rom": "kof98.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#0B1628", "#1D4ED8", "#F97316"],
+    "cover": "/covers/kof98.webp",
+    "palette": [
+      "#0B1628",
+      "#1D4ED8",
+      "#F97316"
+    ],
     "controls": "A 轻拳 · B 轻脚 · C 重拳 · D 重脚 · AB 闪避 · ABC 爆气",
     "cloudretroId": "kof98"
   },
@@ -48,8 +56,12 @@
     "rom": "kof2002.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#170D29", "#7C3AED", "#FB7185"],
+    "cover": "/covers/kof2002.webp",
+    "palette": [
+      "#170D29",
+      "#7C3AED",
+      "#FB7185"
+    ],
     "controls": "A 轻拳 · B 轻脚 · C 重拳 · D 重脚 · BC 爆气取消",
     "cloudretroId": "kof2002"
   },
@@ -66,8 +78,12 @@
     "rom": "mslug.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#111C12", "#3F6212", "#EAB308"],
+    "cover": "/covers/mslug.webp",
+    "palette": [
+      "#111C12",
+      "#3F6212",
+      "#EAB308"
+    ],
     "controls": "A 射击 · B 跳跃 · C 手雷 · 上/下 调整射击方向",
     "cloudretroId": "mslug"
   },
@@ -84,8 +100,12 @@
     "rom": "mslugx.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#1F140A", "#B45309", "#FACC15"],
+    "cover": "/covers/mslugx.webp",
+    "palette": [
+      "#1F140A",
+      "#B45309",
+      "#FACC15"
+    ],
     "controls": "A 射击 · B 跳跃 · C 手雷 · 下+B 离开载具",
     "cloudretroId": "mslugx"
   },
@@ -102,8 +122,12 @@
     "rom": "mslug3.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#0A1C26", "#0369A1", "#38BDF8"],
+    "cover": "/covers/mslug3.webp",
+    "palette": [
+      "#0A1C26",
+      "#0369A1",
+      "#38BDF8"
+    ],
     "controls": "A 射击 · B 跳跃 · C 手雷 · 丧尸形态 C 喷血必杀",
     "cloudretroId": "mslug3"
   },
@@ -120,8 +144,12 @@
     "rom": "samsho2.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#240B0C", "#991B1B", "#FDE68A"],
+    "cover": "/covers/samsho2.webp",
+    "palette": [
+      "#240B0C",
+      "#991B1B",
+      "#FDE68A"
+    ],
     "controls": "A 轻斩 · B 中斩 · AB 重斩 · C 轻踢 · D 中踢 · CD 重踢",
     "cloudretroId": "samsho2"
   },
@@ -138,8 +166,12 @@
     "rom": "samsho4.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#1E091A", "#86198F", "#F43F5E"],
+    "cover": "/covers/samsho4.webp",
+    "palette": [
+      "#1E091A",
+      "#86198F",
+      "#F43F5E"
+    ],
     "controls": "A 轻斩 · B 中斩 · C 重斩 · D 踢击 · ABC 怒气爆发",
     "cloudretroId": "samsho4"
   },
@@ -156,8 +188,12 @@
     "rom": "lastbld2.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#0B1A22", "#0F766E", "#E2E8F0"],
+    "cover": "/covers/lastbld2.webp",
+    "palette": [
+      "#0B1A22",
+      "#0F766E",
+      "#E2E8F0"
+    ],
     "controls": "A 弱斩 · B 强斩 · C 踢击 · D 弹刀格挡 · AB 升华连段",
     "cloudretroId": "lastbld2"
   },
@@ -174,8 +210,12 @@
     "rom": "garou.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#1A120A", "#C2410C", "#FDBA74"],
+    "cover": "/covers/garou.webp",
+    "palette": [
+      "#1A120A",
+      "#C2410C",
+      "#FDBA74"
+    ],
     "controls": "A 轻拳 · B 轻脚 · C 重拳 · D 重脚 · CD 必杀技 T.O.P 攻击",
     "cloudretroId": "garou"
   },
@@ -192,8 +232,12 @@
     "rom": "sengoku3.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#141126", "#4338CA", "#F43F5E"],
+    "cover": "/covers/sengoku3.webp",
+    "palette": [
+      "#141126",
+      "#4338CA",
+      "#F43F5E"
+    ],
     "controls": "A 轻攻 · B 兵器重攻 · C 跳跃 · D 投掷暗器 · AB 忍术奥义",
     "cloudretroId": "sengoku3"
   },
@@ -210,8 +254,12 @@
     "rom": "dino.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#1A160B", "#A16207", "#EF4444"],
+    "cover": "/covers/dino.webp",
+    "palette": [
+      "#1A160B",
+      "#A16207",
+      "#EF4444"
+    ],
     "controls": "A 攻击 · B 跳跃 · AB 保命回旋技 · 前前+A 跑动重击",
     "cloudretroId": "dino"
   },
@@ -228,8 +276,12 @@
     "rom": "wof.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#210D0D", "#B91C1C", "#F59E0B"],
+    "cover": "/covers/wof.webp",
+    "palette": [
+      "#210D0D",
+      "#B91C1C",
+      "#F59E0B"
+    ],
     "controls": "A 攻击 · B 跳跃 · AB 保命技 · 下上+A 角色专属必杀",
     "cloudretroId": "wof"
   },
@@ -246,8 +298,12 @@
     "rom": "knights.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#0F172A", "#1E40AF", "#EAB308"],
+    "cover": "/covers/knights.webp",
+    "palette": [
+      "#0F172A",
+      "#1E40AF",
+      "#EAB308"
+    ],
     "controls": "A 攻击 · B 跳跃 · A+后 举盾格挡 · A+前 重斩",
     "cloudretroId": "knights"
   },
@@ -264,8 +320,12 @@
     "rom": "captcomm.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#091A2E", "#0284C7", "#FACC15"],
+    "cover": "/covers/captcomm.webp",
+    "palette": [
+      "#091A2E",
+      "#0284C7",
+      "#FACC15"
+    ],
     "controls": "A 攻击 · B 跳跃 · AB 放电绝招 · 前前+A 冲刺攻击",
     "cloudretroId": "captcomm"
   },
@@ -282,8 +342,12 @@
     "rom": "sf2ce.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#1E120C", "#DC2626", "#38BDF8"],
+    "cover": "/covers/sf2ce.webp",
+    "palette": [
+      "#1E120C",
+      "#DC2626",
+      "#38BDF8"
+    ],
     "controls": "轻/中/重拳 + 轻/中/重脚 · 经典六键搓招",
     "cloudretroId": "sf2ce"
   },
@@ -300,8 +364,12 @@
     "rom": "kov.zip",
     "bios": "pgm.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#0D1C18", "#047857", "#F59E0B"],
+    "cover": "/covers/kov.webp",
+    "palette": [
+      "#0D1C18",
+      "#047857",
+      "#F59E0B"
+    ],
     "controls": "A 攻击 · B 跳跃 · C 道具栏 · D 使用道具 · ABC 爆气",
     "cloudretroId": "kov"
   },
@@ -318,8 +386,12 @@
     "rom": "orlegend.zip",
     "bios": "pgm.zip",
     "core": "arcade",
-    "cover": "",
-    "palette": ["#1C110A", "#C2410C", "#FDE047"],
+    "cover": "/covers/orlegend.webp",
+    "palette": [
+      "#1C110A",
+      "#C2410C",
+      "#FDE047"
+    ],
     "controls": "A 攻击 · B 跳跃 · C 道具选单 · D 使用法宝 · ABC 集气",
     "cloudretroId": "orlegend"
   }

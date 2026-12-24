@@ -55,6 +55,7 @@ export type ArcadeKeyAction =
   | 'extra2';
 
 export type ControlMode = 'pc' | 'mobile';
+export type TouchPadStyle = 'dpad' | 'stick';
 
 export type ArcadeKeyMap = Record<ArcadeKeyAction, number>;
 
@@ -74,4 +75,5 @@ export interface PlayerLaunchPayload {
   crt: boolean;
   keymap: ArcadeKeyMap;
   controlMode: ControlMode;
+  touchPadStyle: TouchPadStyle;
 }

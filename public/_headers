@@ -9,3 +9,6 @@
 
 /config.json
   Cache-Control: no-cache
+
+/covers/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -1,9 +1,30 @@
-import type { ArcadeKeyAction, ArcadeKeyMap, ControlMode } from './types';
+import type { ArcadeKeyAction, ArcadeKeyMap, ControlMode, TouchPadStyle } from './types';
 
 const KEYMAP_STORAGE_KEY = 'snk-arcade-web:keymap:v1';
 const CONTROL_MODE_STORAGE_KEY = 'snk-arcade-web:control-mode:v1';
+const TOUCH_PAD_STORAGE_KEY = 'snk-arcade-web:touch-pad:v1';
 
-export const MOBILE_CONTROL_SUMMARY = '左下摇杆 · 右侧轻重拳脚 · 底部「投币」→「开始」';
+export const MOBILE_CONTROL_SUMMARY = '满屏游玩 · 左下方向/摇杆 · 右下轻重拳脚 · 顶部投币开始（开打自动隐藏）';
+
+export function loadTouchPadStyle(): TouchPadStyle {
+  try {
+    const saved = localStorage.getItem(TOUCH_PAD_STORAGE_KEY);
+    if (saved === 'dpad' || saved === 'stick') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
+  return 'dpad';
+}
+
+export function saveTouchPadStyle(style: TouchPadStyle): void {
+  try {
+    localStorage.setItem(TOUCH_PAD_STORAGE_KEY, style);
+  } catch {
+    // Ignore storage write errors.
+  }
+}
 
 export function detectDeviceControlMode(): ControlMode {
   const ua = navigator.userAgent || '';
