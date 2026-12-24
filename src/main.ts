@@ -316,7 +316,7 @@ function handleGameLaunch(game: ArcadeGame): void {
   const biosUrl = resolveBiosUrl(config, game.bios);
 
   if (!romUrl) {
-    showToast('该游戏资源尚未配置，请稍后再试');
+    showToast('该游戏即将上线，敬请期待');
     return;
   }
 
@@ -662,7 +662,7 @@ function bindEvents(): void {
     listeningAction = null;
     renderKeymapModal();
     pushKeyMapToPlayer();
-    showToast('已恢复默认键位（WSAD + HJKL）');
+    showToast('已恢复默认键位（WSAD + UIJK）');
   });
 
   crtCheckboxEl.addEventListener('change', () => {

@@ -364,7 +364,7 @@
     "rom": "kov.zip",
     "bios": "pgm.zip",
     "core": "arcade",
-    "cover": "/covers/official/kov.webp",
+    "cover": "/covers/official/kov-wide.webp",
     "palette": [
       "#0D1C18",
       "#047857",
@@ -386,7 +386,7 @@
     "rom": "orlegend.zip",
     "bios": "pgm.zip",
     "core": "arcade",
-    "cover": "/covers/official/orlegend.webp",
+    "cover": "/covers/official/orlegend-wide.webp",
     "palette": [
       "#1C110A",
       "#C2410C",

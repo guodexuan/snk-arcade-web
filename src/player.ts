@@ -493,15 +493,6 @@ async function checkRemoteAssetExists(url: string): Promise<'ok' | 'missing' | '
   }
 }
 
-function extractFileName(url: string): string {
-  try {
-    const pathname = new URL(url, window.location.href).pathname;
-    return decodeURIComponent(pathname.split('/').pop() || url);
-  } catch {
-    return url;
-  }
-}
-
 async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   if (launched) return;
   launched = true;
@@ -514,21 +505,20 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
 
   const gameSource: string | File | undefined = payload.romFile ?? payload.romUrl;
   if (!gameSource) {
-    setStatus('未检测到 ROM 文件', '请在游戏库点击「本地试玩」拖入游戏压缩包启动。', true);
+    setStatus(`${payload.gameName} 即将上线`, '该游戏正在准备中，请先返回游戏库体验其他已上线游戏。', true);
     return;
   }
 
   const biosSource: string | File | undefined = payload.biosFile ?? payload.biosUrl;
 
-  setStatus(`正在检查 ${payload.gameName}`, '正在连接游戏资源...');
+  setStatus(`正在进入 ${payload.gameName}`, '正在加载游戏资源...');
 
   if (typeof gameSource === 'string') {
     const romState = await checkRemoteAssetExists(gameSource);
     if (romState === 'missing') {
-      const romName = extractFileName(gameSource);
       setStatus(
-        `暂未上传 ${payload.gameName}（${romName}）`,
-        `云端游戏库还没有上传 ${romName}。你可以将它上传至 R2 的 roms/ 目录，或返回游戏库点顶部「本地试玩」直接拖入电脑里的 ROM 畅玩。`,
+        `${payload.gameName} 即将上线`,
+        '该游戏正在准备中，敬请期待，请先返回游戏库体验其他已上线游戏。',
         true
       );
       return;
@@ -538,10 +528,9 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   if (typeof biosSource === 'string') {
     const biosState = await checkRemoteAssetExists(biosSource);
     if (biosState === 'missing') {
-      const biosName = extractFileName(biosSource);
       setStatus(
-        `缺少主板 BIOS（${biosName}）`,
-        `运行该游戏需要 ${biosName}。请上传至 R2 的 bios/ 目录，或使用本地试玩同时选入 ROM 与 BIOS。`,
+        `${payload.gameName} 维护中`,
+        '该游戏正在维护准备中，请稍后再试或返回游戏库体验其他游戏。',
         true
       );
       return;
@@ -649,8 +638,8 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   };
   script.onerror = () => {
     setStatus(
-      '核心脚本加载失败',
-      `无法加载 ${script.src}，请检查网络连通性后刷新重试。`,
+      '游戏加载失败',
+      '网络连接异常，请检查网络后刷新页面重试。',
       true
     );
   };
@@ -675,7 +664,7 @@ window.addEventListener('keydown', unlockOnInteraction, { passive: true });
 
 window.addEventListener('error', (event) => {
   if (!gameStarted && event.message) {
-    setStatus('街机核心初始化异常', `${event.message}（建议刷新页面或更换 Chrome / Edge 浏览器重试）`, true);
+    setStatus('游戏加载遇到一点问题', '请刷新页面或更换 Chrome / Edge 浏览器后重试。', true);
   }
 });
 

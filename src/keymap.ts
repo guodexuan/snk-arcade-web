@@ -1,6 +1,6 @@
 import type { ArcadeKeyAction, ArcadeKeyMap, ControlMode, TouchPadStyle } from './types';
 
-const KEYMAP_STORAGE_KEY = 'snk-arcade-web:keymap:v1';
+const KEYMAP_STORAGE_KEY = 'snk-arcade-web:keymap:v2';
 const CONTROL_MODE_STORAGE_KEY = 'snk-arcade-web:control-mode:v1';
 const TOUCH_PAD_STORAGE_KEY = 'snk-arcade-web:touch-pad:v1';
 
@@ -191,14 +191,14 @@ export const DEFAULT_KEYMAP: ArcadeKeyMap = {
   down: 83,   // S
   left: 65,   // A
   right: 68,  // D
-  lp: 72,     // H - 轻拳 (A)
+  lp: 85,     // U - 轻拳 (A)
+  lk: 73,     // I - 轻脚 (B)
   hp: 74,     // J - 重拳 (C)
-  lk: 75,     // K - 轻脚 (B)
-  hk: 76,     // L - 重脚 (D)
+  hk: 75,     // K - 重脚 (D)
   coin: 32,   // Space - 投币 (避开 Shift 防止触发中文输入法切换)
   start: 13,  // Enter - 开始
-  extra1: 85, // U - 组合键 / 六键扩展 1
-  extra2: 73, // I - 组合键 / 六键扩展 2
+  extra1: 79, // O - 组合键 / 六键扩展 1
+  extra2: 76, // L - 组合键 / 六键扩展 2
 };
 
 export interface KeyBindingField {
@@ -225,9 +225,9 @@ export const KEYMAP_GROUPS: KeyBindingGroup[] = [
   {
     title: '出招按键',
     items: [
-      { action: 'lp', label: '轻拳 (A)', hint: '射击 / 攻击' },
-      { action: 'hp', label: '重拳 (C)', hint: '手雷 / 重攻' },
+      { action: 'lp', label: '轻拳 (A)', hint: '射击 / 轻攻' },
       { action: 'lk', label: '轻脚 (B)', hint: '跳跃 / 轻踢' },
+      { action: 'hp', label: '重拳 (C)', hint: '手雷 / 重攻' },
       { action: 'hk', label: '重脚 (D)', hint: '道具 / 重踢' },
     ],
   },
@@ -312,7 +312,7 @@ export function resetKeyMap(): ArcadeKeyMap {
 
 export function formatKeySummary(map: ArcadeKeyMap): string {
   const move = `${formatKeyCodeLabel(map.up)}${formatKeyCodeLabel(map.down)}${formatKeyCodeLabel(map.left)}${formatKeyCodeLabel(map.right)}`;
-  return `${move} 移动 · ${formatKeyCodeLabel(map.lp)} 轻拳 · ${formatKeyCodeLabel(map.hp)} 重拳 · ${formatKeyCodeLabel(map.lk)} 轻脚 · ${formatKeyCodeLabel(map.hk)} 重脚 · ${formatKeyCodeLabel(map.coin)}投币 · ${formatKeyCodeLabel(map.start)}开始`;
+  return `${move} 移动 · ${formatKeyCodeLabel(map.lp)} 轻拳 · ${formatKeyCodeLabel(map.lk)} 轻脚 · ${formatKeyCodeLabel(map.hp)} 重拳 · ${formatKeyCodeLabel(map.hk)} 重脚 · ${formatKeyCodeLabel(map.coin)}投币 · ${formatKeyCodeLabel(map.start)}开始`;
 }
 
 export function toEjsDefaultControls(
