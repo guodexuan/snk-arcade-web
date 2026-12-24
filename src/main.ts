@@ -19,10 +19,21 @@ import {
   saveTouchPadStyle,
 } from './keymap';
 import { buildMarqueeSvg } from './marquee';
+import {
+  createRoom,
+  fetchRoomState,
+  getSessionClientId,
+  joinRoom,
+  leaveRoom,
+  leaveRoomBeacon,
+  listRooms,
+  updateRoom,
+} from './rooms';
 import type {
   ArcadeGame,
   ArcadeKeyAction,
   ArcadeKeyMap,
+  ArcadeRoom,
   CloudLaunchPayload,
   ControlMode,
   PlayerLaunchPayload,
@@ -33,6 +44,7 @@ import type {
 const RECENT_STORAGE_KEY = 'snk-arcade-web:recent:v1';
 
 const initialControlMode = loadControlMode();
+const sessionClientId = getSessionClientId();
 
 let games: ArcadeGame[] = [];
 let config: RuntimeConfig;
@@ -46,6 +58,17 @@ let selectedGame: ArcadeGame | null = null;
 let recentSlugs: string[] = loadRecentSlugs();
 let activeFilter = 'all';
 let searchTerm = '';
+
+// Inline Room Lobby State
+let gameRooms: ArcadeRoom[] = [];
+let activeLobbyRoom: ArcadeRoom | null = null;
+let activeLobbyHostToken = '';
+let activeLobbySeat = 0;
+let activeLobbyIsHost = false;
+let pendingPinJoinRoomId: string | null = null;
+let roomPinEditing = false;
+let roomPollTimer: number | undefined;
+let roomAutoLaunchedCloudId = '';
 
 let activeIframe: HTMLIFrameElement | null = null;
 let pendingLaunch: PlayerLaunchPayload | CloudLaunchPayload | null = null;
@@ -74,11 +97,32 @@ const recentListEl = document.getElementById('recent-list') as HTMLElement;
 const allGamesHeadingEl = document.getElementById('all-games-heading') as HTMLElement;
 const sidebarListEl = document.getElementById('sidebar-list') as HTMLElement;
 
-// Hero Spotlight
+// Hero Spotlight & Inline Room Panel
 const heroTitleEl = document.getElementById('hero-title') as HTMLElement;
 const heroMetaEl = document.getElementById('hero-meta') as HTMLElement;
 const heroPlayBtn = document.getElementById('hero-play-btn') as HTMLButtonElement;
-const heroCoopBtn = document.getElementById('hero-coop-btn') as HTMLButtonElement;
+const heroCreateRoomBtn = document.getElementById('hero-create-room-btn') as HTMLButtonElement;
+
+const roomListViewEl = document.getElementById('room-list-view') as HTMLElement;
+const roomListHeadingEl = document.getElementById('room-list-heading') as HTMLElement;
+const roomRefreshBtn = document.getElementById('room-refresh-btn') as HTMLButtonElement;
+const roomListEl = document.getElementById('room-list') as HTMLElement;
+
+const roomActiveViewEl = document.getElementById('room-active-view') as HTMLElement;
+const activeRoomCodeEl = document.getElementById('active-room-code') as HTMLElement;
+const activeRoomLockBadgeEl = document.getElementById('active-room-lock-badge') as HTMLElement;
+const activeRoomCopyBtn = document.getElementById('active-room-copy-btn') as HTMLButtonElement;
+const activeRoomLeaveBtn = document.getElementById('active-room-leave-btn') as HTMLButtonElement;
+const roomPinBarEl = document.getElementById('room-pin-bar') as HTMLElement;
+const pinModeOpenBtn = document.getElementById('pin-mode-open-btn') as HTMLButtonElement;
+const pinModeLockBtn = document.getElementById('pin-mode-lock-btn') as HTMLButtonElement;
+const roomPinEditorEl = document.getElementById('room-pin-editor') as HTMLElement;
+const roomPinInputEl = document.getElementById('room-pin-input') as HTMLInputElement;
+const roomPinSaveBtn = document.getElementById('room-pin-save-btn') as HTMLButtonElement;
+const activeRoomSeatsEl = document.getElementById('active-room-seats') as HTMLElement;
+const activeRoomStartBtn = document.getElementById('active-room-start-btn') as HTMLButtonElement;
+const activeRoomStartLabelEl = document.getElementById('active-room-start-label') as HTMLElement;
+const activeRoomHintEl = document.getElementById('active-room-hint') as HTMLElement;
 
 // Shelf
 const shelfTitleEl = document.getElementById('shelf-title') as HTMLElement;
@@ -199,7 +243,8 @@ function setFullPageBackdrop(game: ArcadeGame): void {
   }
 }
 
-function selectHeroGame(game: ArcadeGame, options: { revealCardAction?: boolean } = {}): void {
+function selectHeroGame(game: ArcadeGame, options: { revealCardAction?: boolean; keepRoom?: boolean } = {}): void {
+  const switchedGame = selectedGame?.slug !== game.slug;
   selectedGame = game;
   if (options.revealCardAction) {
     actionOpenSlug = game.slug;
@@ -222,6 +267,423 @@ function selectHeroGame(game: ArcadeGame, options: { revealCardAction?: boolean 
     tile.classList.toggle('is-action-open', isOpen);
     tile.setAttribute('aria-pressed', String(isSel));
   });
+
+  if (switchedGame && !options.keepRoom) {
+    if (activeLobbyRoom && activeLobbyRoom.gameSlug !== game.slug) {
+      void leaveActiveLobbyRoom(true);
+    }
+    pendingPinJoinRoomId = null;
+    void refreshSelectedGameRooms();
+  }
+}
+
+// ---------- Inline Room Lobby (same Hero frame, zero secondary menus) ----------
+function scheduleRoomPolling(): void {
+  window.clearInterval(roomPollTimer);
+  const intervalMs = activeLobbyRoom ? 2000 : 4000;
+  roomPollTimer = window.setInterval(() => {
+    if (activeLobbyRoom) {
+      void pollActiveLobbyRoom();
+    } else if (playerOverlayEl.hidden && selectedGame) {
+      void refreshSelectedGameRooms();
+    }
+  }, intervalMs);
+}
+
+async function refreshSelectedGameRooms(): Promise<void> {
+  if (!selectedGame || activeLobbyRoom) return;
+  const slug = selectedGame.slug;
+  const rooms = await listRooms(slug);
+  if (selectedGame?.slug !== slug || activeLobbyRoom) return;
+  gameRooms = rooms;
+  renderHeroRoomPanel();
+}
+
+async function pollActiveLobbyRoom(): Promise<void> {
+  if (!activeLobbyRoom) return;
+  const targetId = activeLobbyRoom.id;
+  const res = await fetchRoomState(
+    targetId,
+    sessionClientId,
+    activeLobbyIsHost ? activeLobbyHostToken : undefined
+  );
+  if (!activeLobbyRoom || activeLobbyRoom.id !== targetId) return;
+
+  if (!res.ok || !res.room) {
+    const wasHost = activeLobbyIsHost;
+    clearActiveLobbyRoomState();
+    showToast(wasHost ? '房间已过期关闭' : '房主已解散该房间');
+    void refreshSelectedGameRooms();
+    return;
+  }
+
+  activeLobbyRoom = res.room;
+  if (typeof res.mySeat === 'number' && res.mySeat >= 0) {
+    activeLobbySeat = res.mySeat;
+  }
+  renderHeroRoomPanel();
+
+  // If guest is waiting and host launched the CloudRetro match, auto-drop into the match!
+  if (
+    !activeLobbyIsHost &&
+    playerOverlayEl.hidden &&
+    res.room.status === 'playing' &&
+    res.room.cloudRoomId &&
+    roomAutoLaunchedCloudId !== res.room.cloudRoomId
+  ) {
+    roomAutoLaunchedCloudId = res.room.cloudRoomId;
+    const game = games.find((g) => g.slug === res.room!.gameSlug) || selectedGame;
+    if (game) {
+      showToast('房主已开局，正在自动进入联机游戏...');
+      handleCloudLaunch(game, res.room.cloudRoomId, activeLobbySeat >= 0 ? activeLobbySeat : 1);
+    }
+  }
+}
+
+function clearActiveLobbyRoomState(): void {
+  activeLobbyRoom = null;
+  activeLobbyHostToken = '';
+  activeLobbySeat = 0;
+  activeLobbyIsHost = false;
+  roomPinEditing = false;
+  roomAutoLaunchedCloudId = '';
+  renderHeroRoomPanel();
+  scheduleRoomPolling();
+}
+
+async function leaveActiveLobbyRoom(silent = false): Promise<void> {
+  const room = activeLobbyRoom;
+  const token = activeLobbyHostToken;
+  const wasHost = activeLobbyIsHost;
+  clearActiveLobbyRoomState();
+
+  if (room) {
+    await leaveRoom(room.id, sessionClientId, wasHost ? token : undefined);
+    if (!silent) {
+      showToast(wasHost ? '已解散房间' : '已离开房间');
+    }
+  }
+  void refreshSelectedGameRooms();
+}
+
+async function handleCreateLobbyRoom(game: ArcadeGame, scrollToHero = false): Promise<void> {
+  if (activeLobbyRoom) {
+    await leaveActiveLobbyRoom(true);
+  }
+  selectHeroGame(game, { revealCardAction: true, keepRoom: true });
+  if (scrollToHero) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  heroCreateRoomBtn.disabled = true;
+  const res = await createRoom({
+    gameSlug: game.slug,
+    gameTitle: game.title,
+    maxPlayers: Math.max(2, game.players || 2),
+    clientId: sessionClientId,
+    password: '', // Default to Open (公开开放)
+  });
+  heroCreateRoomBtn.disabled = false;
+
+  if (!res.ok || !res.room || !res.hostToken) {
+    showToast(res.error || '创建房间失败，请稍后重试');
+    return;
+  }
+
+  activeLobbyRoom = res.room;
+  activeLobbyHostToken = res.hostToken;
+  activeLobbySeat = 0;
+  activeLobbyIsHost = true;
+  roomPinEditing = false;
+  pendingPinJoinRoomId = null;
+  renderHeroRoomPanel();
+  scheduleRoomPolling();
+  showToast(`房间 #${res.room.code} 已创建（默认公开），可设置4位密码或直接单人开始`);
+}
+
+async function handleJoinLobbyRoom(room: ArcadeRoom, password = ''): Promise<void> {
+  if (room.hasPassword && !password) {
+    pendingPinJoinRoomId = room.id;
+    renderHeroRoomPanel();
+    return;
+  }
+
+  const res = await joinRoom(room.id, sessionClientId, password);
+  if (!res.ok || !res.room) {
+    if (res.code === 'WRONG_PASSWORD') {
+      pendingPinJoinRoomId = room.id;
+      renderHeroRoomPanel();
+    }
+    showToast(res.error || '加入房间失败');
+    return;
+  }
+
+  activeLobbyRoom = res.room;
+  activeLobbyHostToken = '';
+  activeLobbySeat = typeof res.mySeat === 'number' && res.mySeat >= 0 ? res.mySeat : 1;
+  activeLobbyIsHost = false;
+  pendingPinJoinRoomId = null;
+  roomPinEditing = false;
+  renderHeroRoomPanel();
+  scheduleRoomPolling();
+
+  // If the room is already live in CloudRetro, jump straight into the match!
+  if (res.room.status === 'playing' && res.room.cloudRoomId) {
+    const game = games.find((g) => g.slug === res.room!.gameSlug) || selectedGame;
+    if (game) {
+      roomAutoLaunchedCloudId = res.room.cloudRoomId;
+      handleCloudLaunch(game, res.room.cloudRoomId, activeLobbySeat);
+      return;
+    }
+  }
+
+  showToast(`已加入房间 #${res.room.code}（${activeLobbySeat + 1}P），等待房主开始`);
+}
+
+async function handleSaveRoomPin(pin: string): Promise<void> {
+  if (!activeLobbyRoom || !activeLobbyIsHost || !activeLobbyHostToken) return;
+  const clean = pin.replace(/\D/g, '').slice(0, 4);
+  if (clean !== '' && clean.length !== 4) {
+    showToast('请输入完整的 4 位数字密码');
+    roomPinInputEl.focus();
+    return;
+  }
+
+  const res = await updateRoom(activeLobbyRoom.id, activeLobbyHostToken, { password: clean });
+  if (!res.ok || !res.room) {
+    showToast(res.error || '修改密码失败');
+    return;
+  }
+
+  activeLobbyRoom = res.room;
+  roomPinEditing = false;
+  renderHeroRoomPanel();
+  showToast(clean ? `已设置 4 位密码：${clean}` : '已恢复为公开开放房间');
+}
+
+async function handleStartActiveRoom(): Promise<void> {
+  if (!activeLobbyRoom) return;
+  const game = games.find((g) => g.slug === activeLobbyRoom!.gameSlug) || selectedGame;
+  if (!game) return;
+
+  if (activeLobbyRoom.playerCount <= 1) {
+    // Solo start directly from the created room
+    await leaveActiveLobbyRoom(true);
+    handleGameLaunch(game);
+    return;
+  }
+
+  // 2P+ multiplayer launch via CloudRetro
+  handleCloudLaunch(game, '', 0);
+}
+
+function copyLobbyInviteLink(): void {
+  if (!activeLobbyRoom) {
+    copyCloudInviteLink();
+    return;
+  }
+  const inviteUrl = new URL(window.location.origin);
+  inviteUrl.searchParams.set('join', activeLobbyRoom.id);
+  inviteUrl.searchParams.set('game', activeLobbyRoom.gameSlug);
+  const text = inviteUrl.toString();
+  const suffix = activeLobbyRoom.password ? `（密码 ${activeLobbyRoom.password}）` : '（公开房直接进）';
+  copyTextToClipboard(text, `房间 #${activeLobbyRoom.code} 邀请链接已复制${suffix}`);
+}
+
+function renderHeroRoomPanel(): void {
+  if (activeLobbyRoom) {
+    roomListViewEl.hidden = true;
+    roomActiveViewEl.hidden = false;
+
+    const r = activeLobbyRoom;
+    activeRoomCodeEl.textContent = `房间 #${r.code}`;
+
+    if (r.hasPassword) {
+      activeRoomLockBadgeEl.textContent =
+        activeLobbyIsHost && r.password ? `🔒 密码 ${r.password}` : '🔒 密码房';
+      activeRoomLockBadgeEl.className = 'room-badge is-locked';
+    } else {
+      activeRoomLockBadgeEl.textContent = '公开开放';
+      activeRoomLockBadgeEl.className = 'room-badge';
+    }
+
+    activeRoomLeaveBtn.textContent = activeLobbyIsHost ? '解散' : '离开';
+
+    // Host PIN controls
+    roomPinBarEl.hidden = !activeLobbyIsHost;
+    if (activeLobbyIsHost) {
+      const lockedMode = r.hasPassword || roomPinEditing;
+      pinModeOpenBtn.classList.toggle('is-active', !lockedMode);
+      pinModeLockBtn.classList.toggle('is-active', lockedMode);
+      roomPinEditorEl.hidden = !roomPinEditing;
+      if (roomPinEditing && document.activeElement !== roomPinInputEl) {
+        roomPinInputEl.value = r.password || '';
+      }
+    }
+
+    // Player seat slots (1P .. maxPlayers)
+    activeRoomSeatsEl.innerHTML = '';
+    for (let s = 0; s < r.maxPlayers; s += 1) {
+      const member = r.members.find((m) => m.seat === s);
+      const slot = document.createElement('div');
+      slot.className = 'room-seat-slot';
+      if (member) {
+        slot.classList.add('is-filled');
+      }
+      if (member && s === activeLobbySeat) {
+        slot.classList.add('is-mine');
+      }
+
+      const tag = document.createElement('span');
+      tag.className = 'room-seat-tag';
+      tag.textContent = `${s + 1}P`;
+
+      const name = document.createElement('span');
+      name.className = 'room-seat-name';
+      if (member) {
+        name.textContent = member.isHost
+          ? s === activeLobbySeat
+            ? '房主（我）'
+            : '房主'
+          : s === activeLobbySeat
+            ? '已就位（我）'
+            : member.label;
+      } else {
+        name.textContent = '等待加入...';
+      }
+
+      slot.append(tag, name);
+      activeRoomSeatsEl.appendChild(slot);
+    }
+
+    // Start CTA / Waiting status
+    if (activeLobbyIsHost) {
+      activeRoomStartBtn.hidden = false;
+      if (r.playerCount >= 2) {
+        activeRoomStartLabelEl.textContent = `开始联机 (${r.playerCount}人)`;
+        activeRoomHintEl.textContent = '好友已就位，点击立即同步开打';
+      } else {
+        activeRoomStartLabelEl.textContent = '单人开始';
+        activeRoomHintEl.textContent = r.hasPassword
+          ? '密码房等待中，可直接单人开始或等好友进房'
+          : '公开开放中，可直接单人开始或等待别人加入';
+      }
+    } else {
+      activeRoomStartBtn.hidden = true;
+      activeRoomHintEl.textContent = `已入座 ${activeLobbySeat + 1}P，等待房主开始游戏...`;
+    }
+    return;
+  }
+
+  // Room List View for Selected Game
+  roomActiveViewEl.hidden = true;
+  roomListViewEl.hidden = false;
+  roomListHeadingEl.textContent = `在线房间 (${gameRooms.length})`;
+
+  roomListEl.innerHTML = '';
+  if (gameRooms.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'room-empty';
+    empty.textContent = '暂无在线房间 · 点「+ 创建房间」开一桌或直接单人开始';
+    roomListEl.appendChild(empty);
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const room of gameRooms) {
+    const row = document.createElement('div');
+    row.className = 'room-row';
+
+    const top = document.createElement('div');
+    top.className = 'room-row-top';
+
+    const meta = document.createElement('div');
+    meta.className = 'room-row-meta';
+
+    const code = document.createElement('span');
+    code.className = 'room-row-code';
+    code.textContent = `房间 #${room.code}`;
+
+    const count = document.createElement('span');
+    count.className = 'room-row-count';
+    count.textContent = `${room.playerCount}/${room.maxPlayers} 人`;
+
+    const badge = document.createElement('span');
+    if (room.status === 'playing') {
+      badge.className = 'room-badge is-playing';
+      badge.textContent = room.hasPassword ? '🔒 游戏中' : '游戏中';
+    } else if (room.hasPassword) {
+      badge.className = 'room-badge is-locked';
+      badge.textContent = '🔒 密码房';
+    } else {
+      badge.className = 'room-badge';
+      badge.textContent = '公开';
+    }
+
+    meta.append(code, count, badge);
+
+    const isFull = room.playerCount >= room.maxPlayers;
+    const joinBtn = document.createElement('button');
+    joinBtn.type = 'button';
+    joinBtn.className = isFull ? 'room-mini-btn' : 'room-mini-btn is-accent';
+    joinBtn.disabled = isFull;
+    joinBtn.textContent = isFull ? '已满' : '加入';
+    joinBtn.addEventListener('click', () => {
+      void handleJoinLobbyRoom(room);
+    });
+
+    top.append(meta, joinBtn);
+    row.appendChild(top);
+
+    if (pendingPinJoinRoomId === room.id && room.hasPassword && !isFull) {
+      const pinForm = document.createElement('form');
+      pinForm.className = 'room-inline-pin-form';
+
+      const pinInput = document.createElement('input');
+      pinInput.type = 'text';
+      pinInput.className = 'room-pin-input';
+      pinInput.inputMode = 'numeric';
+      pinInput.maxLength = 4;
+      pinInput.placeholder = '4位密码';
+      pinInput.autocomplete = 'off';
+      pinInput.addEventListener('input', () => {
+        pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 4);
+      });
+
+      const confirmBtn = document.createElement('button');
+      confirmBtn.type = 'submit';
+      confirmBtn.className = 'room-mini-btn is-accent';
+      confirmBtn.textContent = '进入';
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'room-mini-btn';
+      cancelBtn.textContent = '取消';
+      cancelBtn.addEventListener('click', () => {
+        pendingPinJoinRoomId = null;
+        renderHeroRoomPanel();
+      });
+
+      pinForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = pinInput.value.replace(/\D/g, '');
+        if (val.length !== 4) {
+          showToast('请输入 4 位数字密码');
+          pinInput.focus();
+          return;
+        }
+        void handleJoinLobbyRoom(room, val);
+      });
+
+      pinForm.append(pinInput, confirmBtn, cancelBtn);
+      row.appendChild(pinForm);
+      window.setTimeout(() => pinInput.focus(), 30);
+    }
+
+    frag.appendChild(row);
+  }
+
+  roomListEl.appendChild(frag);
 }
 
 function buildSidebarItem(game: ArcadeGame): HTMLLIElement {
@@ -376,24 +838,23 @@ function renderCatalog(): void {
     const enterBtn = document.createElement('button');
     enterBtn.type = 'button';
     enterBtn.className = 'card-enter-btn';
-    enterBtn.innerHTML = '<span class="play-triangle" aria-hidden="true">▶</span><span>进入游戏</span>';
+    enterBtn.innerHTML = '<span class="play-triangle" aria-hidden="true">▶</span><span>单人开始</span>';
     enterBtn.addEventListener('click', (event: MouseEvent) => {
       event.stopPropagation();
       selectHeroGame(game, { revealCardAction: true });
       handleGameLaunch(game);
     });
 
-    const coopBtn = document.createElement('button');
-    coopBtn.type = 'button';
-    coopBtn.className = 'card-coop-btn';
-    coopBtn.textContent = '好友联机';
-    coopBtn.addEventListener('click', (event: MouseEvent) => {
+    const createBtn = document.createElement('button');
+    createBtn.type = 'button';
+    createBtn.className = 'card-coop-btn';
+    createBtn.textContent = '创建房间';
+    createBtn.addEventListener('click', (event: MouseEvent) => {
       event.stopPropagation();
-      selectHeroGame(game, { revealCardAction: true });
-      handleCloudLaunch(game);
+      void handleCreateLobbyRoom(game, true);
     });
 
-    actionOverlay.append(enterBtn, coopBtn);
+    actionOverlay.append(enterBtn, createBtn);
     media.appendChild(actionOverlay);
 
     const info = document.createElement('div');
@@ -481,7 +942,26 @@ function handleCloudLaunch(game: ArcadeGame, roomId = '', playerIndex = 0): void
   });
 }
 
+function copyTextToClipboard(text: string, successMsg: string): void {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    void navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        showToast(successMsg);
+      })
+      .catch(() => {
+        fallbackCopyText(text, successMsg);
+      });
+  } else {
+    fallbackCopyText(text, successMsg);
+  }
+}
+
 function copyCloudInviteLink(): void {
+  if (activeLobbyRoom) {
+    copyLobbyInviteLink();
+    return;
+  }
   if (!activeCloudRoomId) {
     showToast('联机房间仍在创建中，请稍候...');
     return;
@@ -491,23 +971,10 @@ function copyCloudInviteLink(): void {
   if (activeCloudGameSlug) {
     inviteUrl.searchParams.set('game', activeCloudGameSlug);
   }
-  const text = inviteUrl.toString();
-
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    void navigator.clipboard
-      .writeText(text)
-      .then(() => {
-        showToast('邀请链接已复制，发给好友点开即可直接进房 2P 开打');
-      })
-      .catch(() => {
-        fallbackCopyText(text);
-      });
-  } else {
-    fallbackCopyText(text);
-  }
+  copyTextToClipboard(inviteUrl.toString(), '邀请链接已复制，发给好友点开即可直接进房 2P 开打');
 }
 
-function fallbackCopyText(text: string): void {
+function fallbackCopyText(text: string, successMsg: string): void {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.style.position = 'fixed';
@@ -516,7 +983,7 @@ function fallbackCopyText(text: string): void {
   ta.select();
   try {
     document.execCommand('copy');
-    showToast('邀请链接已复制，发给好友点开即可直接进房 2P 开打');
+    showToast(successMsg);
   } catch {
     showToast('复制失败，请手动分享当前网址');
   } finally {
@@ -727,6 +1194,9 @@ function closePlayerOverlay(): void {
     activeIframe.remove();
     activeIframe = null;
   }
+  const wasPlayingLobbyHost =
+    Boolean(activeLobbyRoom) && activeLobbyIsHost && activeLobbyRoom?.status === 'playing';
+
   pendingLaunch = null;
   activeCloudRoomId = '';
   activeCloudGameSlug = '';
@@ -734,9 +1204,16 @@ function closePlayerOverlay(): void {
   playerOverlayEl.hidden = true;
   document.body.style.overflow = '';
 
+  if (wasPlayingLobbyHost) {
+    void leaveActiveLobbyRoom(true);
+  } else if (activeLobbyRoom && !activeLobbyIsHost) {
+    void leaveActiveLobbyRoom(true);
+  }
+
   const currentUrl = new URL(window.location.href);
-  if (currentUrl.searchParams.has('room')) {
+  if (currentUrl.searchParams.has('room') || currentUrl.searchParams.has('join')) {
     currentUrl.searchParams.delete('room');
+    currentUrl.searchParams.delete('join');
     currentUrl.searchParams.delete('game');
     window.history.replaceState({}, '', currentUrl.pathname + currentUrl.search);
   }
@@ -781,8 +1258,21 @@ function bindEvents(): void {
         cloudSeatBtn.textContent = `${activeCloudSeat + 1}P 席位`;
       }
       cloudRoomControlsEl.hidden = false;
+
+      // Publish live CloudRetro roomId to our D1 lobby room so waiting 2P-4P auto-join!
+      if (activeLobbyRoom && activeLobbyIsHost && activeLobbyHostToken) {
+        void updateRoom(activeLobbyRoom.id, activeLobbyHostToken, {
+          status: 'playing',
+          cloudRoomId: msg.roomId,
+        }).then((res) => {
+          if (res.ok && res.room) {
+            activeLobbyRoom = res.room;
+          }
+        });
+      }
+
       if (activeCloudIsHost) {
-        showToast('联机房已建好，点上方「复制邀请链接」发给好友即可进房 2P 开打');
+        showToast('联机房已开启，已通知同房好友自动加入，也可点「复制邀请链接」拉人');
       }
     } else if (msg.type === 'SNK_CLOUD_SEAT' && typeof msg.playerIndex === 'number') {
       activeCloudSeat = msg.playerIndex;
@@ -838,7 +1328,7 @@ function bindEvents(): void {
     }
   });
 
-  // Hero Play & Co-op CTAs
+  // Hero Solo Start & Create Room CTAs
   heroPlayBtn.addEventListener('click', () => {
     const target = selectedGame || games[0];
     if (target) {
@@ -846,10 +1336,72 @@ function bindEvents(): void {
     }
   });
 
-  heroCoopBtn.addEventListener('click', () => {
+  heroCreateRoomBtn.addEventListener('click', () => {
     const target = selectedGame || games[0];
     if (target) {
-      handleCloudLaunch(target);
+      void handleCreateLobbyRoom(target);
+    }
+  });
+
+  // Inline Room Panel Controls
+  roomRefreshBtn.addEventListener('click', () => {
+    void refreshSelectedGameRooms();
+  });
+
+  activeRoomCopyBtn.addEventListener('click', () => {
+    copyLobbyInviteLink();
+  });
+
+  activeRoomLeaveBtn.addEventListener('click', () => {
+    void leaveActiveLobbyRoom(false);
+  });
+
+  pinModeOpenBtn.addEventListener('click', () => {
+    if (!activeLobbyRoom || !activeLobbyIsHost) return;
+    roomPinEditing = false;
+    if (activeLobbyRoom.hasPassword) {
+      void handleSaveRoomPin('');
+    } else {
+      renderHeroRoomPanel();
+    }
+  });
+
+  pinModeLockBtn.addEventListener('click', () => {
+    if (!activeLobbyRoom || !activeLobbyIsHost) return;
+    roomPinEditing = true;
+    renderHeroRoomPanel();
+    window.setTimeout(() => {
+      roomPinInputEl.focus();
+      roomPinInputEl.select();
+    }, 20);
+  });
+
+  roomPinInputEl.addEventListener('input', () => {
+    roomPinInputEl.value = roomPinInputEl.value.replace(/\D/g, '').slice(0, 4);
+  });
+
+  roomPinInputEl.addEventListener('keydown', (e: KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      void handleSaveRoomPin(roomPinInputEl.value);
+    }
+  });
+
+  roomPinSaveBtn.addEventListener('click', () => {
+    void handleSaveRoomPin(roomPinInputEl.value);
+  });
+
+  activeRoomStartBtn.addEventListener('click', () => {
+    void handleStartActiveRoom();
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (activeLobbyRoom) {
+      leaveRoomBeacon(
+        activeLobbyRoom.id,
+        sessionClientId,
+        activeLobbyIsHost ? activeLobbyHostToken : undefined
+      );
     }
   });
 
@@ -943,6 +1495,29 @@ function bindEvents(): void {
   playerCloseBtn.addEventListener('click', closePlayerOverlay);
 }
 
+async function handleInviteJoinLink(roomId: string): Promise<void> {
+  const res = await fetchRoomState(roomId, sessionClientId);
+  if (!res.ok || !res.room) {
+    showToast('邀请的房间已关闭或不存在');
+    return;
+  }
+
+  const targetGame = games.find((g) => g.slug === res.room!.gameSlug);
+  if (targetGame) {
+    selectHeroGame(targetGame, { revealCardAction: true, keepRoom: true });
+  }
+
+  if (res.room.hasPassword) {
+    gameRooms = [res.room];
+    pendingPinJoinRoomId = res.room.id;
+    renderHeroRoomPanel();
+    showToast(`房间 #${res.room.code} 需要 4 位数字密码，请在上方输入`);
+    return;
+  }
+
+  await handleJoinLobbyRoom(res.room);
+}
+
 async function init(): Promise<void> {
   config = await loadRuntimeConfig();
   siteTitleEl.textContent = config.siteName.replace(/\s*街机厅$/, '') || 'NEO·HALL';
@@ -961,7 +1536,8 @@ async function init(): Promise<void> {
   syncControlsHint();
 
   const params = new URLSearchParams(window.location.search);
-  const inviteRoomId = params.get('room')?.trim() || '';
+  const directCloudRoomId = params.get('room')?.trim() || '';
+  const joinLobbyRoomId = params.get('join')?.trim() || '';
   const inviteGameSlug = params.get('game')?.trim() || '';
 
   const invitedGame = inviteGameSlug ? games.find((g) => g.slug === inviteGameSlug) : null;
@@ -972,14 +1548,19 @@ async function init(): Promise<void> {
     null;
 
   if (initialHero) {
-    selectHeroGame(initialHero);
+    selectHeroGame(initialHero, { keepRoom: Boolean(joinLobbyRoomId) });
   }
 
   renderSidebar();
   renderCatalog();
+  scheduleRoomPolling();
 
-  if (inviteRoomId && initialHero) {
-    handleCloudLaunch(initialHero, inviteRoomId, 1);
+  if (joinLobbyRoomId) {
+    void handleInviteJoinLink(joinLobbyRoomId);
+  } else if (directCloudRoomId && initialHero) {
+    handleCloudLaunch(initialHero, directCloudRoomId, 1);
+  } else if (initialHero) {
+    void refreshSelectedGameRooms();
   }
 }
 

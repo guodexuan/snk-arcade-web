@@ -94,3 +94,26 @@ export interface CloudLaunchPayload {
   controlMode: ControlMode;
   touchPadStyle: TouchPadStyle;
 }
+
+export interface RoomMember {
+  seat: number;
+  label: string;
+  isHost: boolean;
+}
+
+export interface ArcadeRoom {
+  id: string;
+  code: string;
+  gameSlug: string;
+  gameTitle: string;
+  maxPlayers: number;
+  playerCount: number;
+  hasPassword: boolean;
+  password?: string;
+  status: 'waiting' | 'playing';
+  cloudRoomId: string;
+  nodeId: string;
+  members: RoomMember[];
+  createdAt: number;
+  updatedAt: number;
+}

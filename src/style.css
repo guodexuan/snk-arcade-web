@@ -314,13 +314,13 @@ textarea {
   flex-direction: column;
 }
 
-/* Steam Featured Game Spotlight Hero (transparent over full-page backdrop) */
+/* Steam Featured Game Spotlight Hero + Inline Room Panel */
 .steam-hero {
   position: relative;
-  min-height: 360px;
+  min-height: 330px;
   display: flex;
   align-items: flex-end;
-  overflow: hidden;
+  overflow: visible;
   background: transparent;
 }
 
@@ -328,7 +328,16 @@ textarea {
   position: relative;
   z-index: 2;
   width: 100%;
-  padding: 40px 36px 30px;
+  padding: 36px 36px 26px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.hero-left {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -337,7 +346,7 @@ textarea {
 .hero-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2rem, 3.8vw, 2.9rem);
+  font-size: clamp(2rem, 3.6vw, 2.85rem);
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.025em;
@@ -356,7 +365,316 @@ textarea {
   margin-top: 10px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Inline Room Panel inside Hero (same frame, zero secondary menus) */
+.hero-room-panel {
+  flex: 0 0 min(440px, 46%);
+  min-width: 320px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(158, 179, 200, 0.22);
+  background: rgba(14, 22, 33, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+}
+
+.room-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.room-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.room-active-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.room-panel-title {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.room-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.room-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid rgba(117, 176, 34, 0.55);
+  background: rgba(117, 176, 34, 0.16);
+  color: #c8ef8b;
+  white-space: nowrap;
+}
+
+.room-badge.is-locked {
+  border-color: rgba(245, 183, 0, 0.55);
+  background: rgba(245, 183, 0, 0.14);
+  color: #fde68a;
+}
+
+.room-badge.is-playing {
+  border-color: rgba(102, 192, 244, 0.55);
+  background: rgba(102, 192, 244, 0.16);
+  color: #b7e4ff;
+}
+
+.room-mini-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: rgba(33, 50, 69, 0.78);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.room-mini-btn:hover {
+  border-color: var(--accent-steam);
+  color: var(--text-primary);
+  background: var(--bg-surface-hover);
+}
+
+.room-mini-btn.is-accent {
+  border-color: rgba(102, 192, 244, 0.55);
+  background: rgba(102, 192, 244, 0.18);
+  color: #e6f4ff;
+}
+
+.room-mini-btn.is-accent:hover {
+  border-color: var(--accent-steam);
+  background: rgba(102, 192, 244, 0.3);
+}
+
+.room-mini-btn.is-danger {
+  border-color: rgba(201, 59, 59, 0.55);
+  background: rgba(201, 59, 59, 0.14);
+  color: #fecaca;
+}
+
+.room-mini-btn.is-danger:hover {
+  border-color: var(--accent-danger);
+  background: rgba(201, 59, 59, 0.28);
+}
+
+.room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 186px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.room-empty {
+  padding: 14px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed rgba(158, 179, 200, 0.24);
+  background: rgba(16, 24, 34, 0.45);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.room-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(158, 179, 200, 0.16);
+  background: rgba(24, 37, 52, 0.72);
+}
+
+.room-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.room-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.room-row-code {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.room-row-count {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.room-inline-pin-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(158, 179, 200, 0.12);
+}
+
+.room-pin-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(16, 24, 34, 0.62);
+  border: 1px solid rgba(158, 179, 200, 0.14);
+}
+
+.room-pin-modes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.room-mode-chip {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.room-mode-chip.is-active {
+  background: rgba(102, 192, 244, 0.2);
+  border-color: rgba(102, 192, 244, 0.5);
+  color: #ffffff;
+}
+
+.room-pin-editor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.room-pin-input {
+  width: 84px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(102, 192, 244, 0.45);
+  background: rgba(9, 14, 21, 0.9);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-align: center;
+}
+
+.room-pin-input:focus {
+  outline: none;
+  border-color: var(--accent-steam);
+}
+
+.room-seats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.room-seat-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(158, 179, 200, 0.15);
+  background: rgba(16, 24, 34, 0.55);
+  font-size: 12px;
+}
+
+.room-seat-slot.is-filled {
+  border-color: rgba(117, 176, 34, 0.45);
+  background: rgba(117, 176, 34, 0.12);
+}
+
+.room-seat-slot.is-mine {
+  border-color: rgba(102, 192, 244, 0.65);
+  background: rgba(102, 192, 244, 0.16);
+}
+
+.room-seat-tag {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--accent-steam);
+}
+
+.room-seat-name {
+  color: var(--text-primary);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-seat-slot:not(.is-filled) .room-seat-name {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.room-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.room-start-btn {
+  height: 38px;
+  padding: 0 20px;
+  font-size: var(--text-sm);
+}
+
+.room-wait-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  flex: 1 1 160px;
 }
 
 /* Iconic Steam Play Green Button */
@@ -366,7 +684,7 @@ textarea {
   justify-content: center;
   gap: 10px;
   height: 46px;
-  padding: 0 34px;
+  padding: 0 30px;
   border: 0;
   border-radius: var(--radius-sm);
   background: linear-gradient(180deg, var(--accent-play-top) 0%, var(--accent-play-bot) 100%);
@@ -976,6 +1294,18 @@ textarea {
   .capsule-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .hero-content {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+  }
+
+  .hero-room-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+  }
 }
 
 @media (max-width: 900px) {
@@ -996,7 +1326,7 @@ textarea {
   }
 
   .hero-content {
-    padding: 28px 20px 22px;
+    padding: 26px 20px 20px;
   }
 
   .steam-shelf {
@@ -1010,11 +1340,16 @@ textarea {
   }
 
   .steam-hero {
-    min-height: 248px;
+    min-height: 220px;
   }
 
   .hero-content {
-    padding: 24px 16px 18px;
+    padding: 20px 16px 16px;
+    gap: 14px;
+  }
+
+  .hero-room-panel {
+    padding: 13px 14px;
   }
 
   .hero-action-row {
@@ -1023,15 +1358,20 @@ textarea {
   }
 
   .steam-play-btn {
-    flex: 1 1 56%;
-    padding: 0 18px;
+    flex: 1 1 54%;
+    padding: 0 16px;
     font-size: var(--text-base);
   }
 
   .steam-coop-btn {
-    flex: 1 1 44%;
+    flex: 1 1 46%;
     padding: 0 14px;
     font-size: var(--text-sm);
+  }
+
+  .room-start-btn {
+    flex: 0 0 auto;
+    width: 100%;
   }
 
   .shelf-head {

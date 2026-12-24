@@ -63,20 +63,78 @@
 
       <!-- Steam-style Main Stage -->
       <main class="steam-main">
-        <!-- Featured Game Hero Spotlight -->
-        <section class="steam-hero" id="steam-hero" aria-label="当前选中游戏">
+        <!-- Featured Game Hero Spotlight + Inline Room Panel (same frame, no secondary menu) -->
+        <section class="steam-hero" id="steam-hero" aria-label="当前选中游戏与房间">
           <div class="hero-content">
-            <h1 class="hero-title" id="hero-title">拳皇 '97</h1>
-            <p class="hero-meta" id="hero-meta">1997 · 格斗</p>
+            <div class="hero-left">
+              <h1 class="hero-title" id="hero-title">拳皇 '97</h1>
+              <p class="hero-meta" id="hero-meta">1997 · 格斗</p>
 
-            <div class="hero-action-row">
-              <button type="button" class="steam-play-btn" id="hero-play-btn">
-                <span class="play-triangle" aria-hidden="true">▶</span>
-                <span>进入游戏</span>
-              </button>
-              <button type="button" class="steam-coop-btn" id="hero-coop-btn">
-                <span>好友联机</span>
-              </button>
+              <div class="hero-action-row">
+                <button type="button" class="steam-play-btn" id="hero-play-btn">
+                  <span class="play-triangle" aria-hidden="true">▶</span>
+                  <span>单人开始</span>
+                </button>
+                <button type="button" class="steam-coop-btn" id="hero-create-room-btn">
+                  <span>+ 创建房间</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-room-panel" id="hero-room-panel" aria-live="polite">
+              <!-- Inline View A: Live Rooms for Selected Game -->
+              <div id="room-list-view" class="room-view">
+                <div class="room-panel-head">
+                  <span class="room-panel-title" id="room-list-heading">在线房间</span>
+                  <button type="button" class="room-mini-btn" id="room-refresh-btn">刷新</button>
+                </div>
+                <div class="room-list" id="room-list"></div>
+              </div>
+
+              <!-- Inline View B: Active Hosted / Joined Room -->
+              <div id="room-active-view" class="room-view" hidden>
+                <div class="room-panel-head">
+                  <div class="room-active-title-wrap">
+                    <span class="room-panel-title" id="active-room-code">房间 #0000</span>
+                    <span class="room-badge" id="active-room-lock-badge">公开</span>
+                  </div>
+                  <div class="room-head-actions">
+                    <button type="button" class="room-mini-btn is-accent" id="active-room-copy-btn">复制邀请</button>
+                    <button type="button" class="room-mini-btn is-danger" id="active-room-leave-btn">解散</button>
+                  </div>
+                </div>
+
+                <!-- Host Room Access Control: Defaults to Open, optional 4-digit PIN -->
+                <div class="room-pin-bar" id="room-pin-bar" hidden>
+                  <div class="room-pin-modes" role="group" aria-label="房间权限">
+                    <button type="button" class="room-mode-chip is-active" id="pin-mode-open-btn">公开开放</button>
+                    <button type="button" class="room-mode-chip" id="pin-mode-lock-btn">设4位密码</button>
+                  </div>
+                  <div class="room-pin-editor" id="room-pin-editor" hidden>
+                    <input
+                      type="text"
+                      id="room-pin-input"
+                      class="room-pin-input"
+                      inputmode="numeric"
+                      pattern="[0-9]*"
+                      maxlength="4"
+                      placeholder="4位数字"
+                      autocomplete="off"
+                    />
+                    <button type="button" class="room-mini-btn is-accent" id="room-pin-save-btn">保存</button>
+                  </div>
+                </div>
+
+                <div class="room-seats" id="active-room-seats"></div>
+
+                <div class="room-footer-actions">
+                  <button type="button" class="steam-play-btn room-start-btn" id="active-room-start-btn">
+                    <span class="play-triangle" aria-hidden="true">▶</span>
+                    <span id="active-room-start-label">单人开始</span>
+                  </button>
+                  <span class="room-wait-hint" id="active-room-hint">公开开放中，可等待别人加入或直接单人开始</span>
+                </div>
+              </div>
             </div>
           </div>
         </section>
