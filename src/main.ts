@@ -23,6 +23,7 @@ import type {
   ArcadeGame,
   ArcadeKeyAction,
   ArcadeKeyMap,
+  CloudLaunchPayload,
   ControlMode,
   PlayerLaunchPayload,
   RuntimeConfig,
@@ -47,7 +48,11 @@ let activeFilter = 'all';
 let searchTerm = '';
 
 let activeIframe: HTMLIFrameElement | null = null;
-let pendingLaunch: PlayerLaunchPayload | null = null;
+let pendingLaunch: PlayerLaunchPayload | CloudLaunchPayload | null = null;
+let activeCloudRoomId = '';
+let activeCloudGameSlug = '';
+let activeCloudSeat = 0;
+let activeCloudIsHost = false;
 let toastTimer: number | undefined;
 let actionOpenSlug: string | null = null;
 let activeBackdropSlot: 'a' | 'b' = 'a';
@@ -73,6 +78,7 @@ const sidebarListEl = document.getElementById('sidebar-list') as HTMLElement;
 const heroTitleEl = document.getElementById('hero-title') as HTMLElement;
 const heroMetaEl = document.getElementById('hero-meta') as HTMLElement;
 const heroPlayBtn = document.getElementById('hero-play-btn') as HTMLButtonElement;
+const heroCoopBtn = document.getElementById('hero-coop-btn') as HTMLButtonElement;
 
 // Shelf
 const shelfTitleEl = document.getElementById('shelf-title') as HTMLElement;
@@ -84,6 +90,9 @@ const playerOverlayEl = document.getElementById('player-overlay') as HTMLElement
 const playerGameTitleEl = document.getElementById('player-game-title') as HTMLElement;
 const playerGameControlsEl = document.getElementById('player-game-controls') as HTMLElement;
 const playerFrameWrapEl = document.getElementById('player-frame-wrap') as HTMLElement;
+const cloudRoomControlsEl = document.getElementById('cloud-room-controls') as HTMLElement;
+const cloudSeatBtn = document.getElementById('cloud-seat-btn') as HTMLButtonElement;
+const cloudInviteBtn = document.getElementById('cloud-invite-btn') as HTMLButtonElement;
 const playerKeymapBtn = document.getElementById('player-keymap-btn') as HTMLButtonElement;
 const crtCheckboxEl = document.getElementById('crt-checkbox') as HTMLInputElement;
 const playerFullscreenBtn = document.getElementById('player-fullscreen-btn') as HTMLButtonElement;
@@ -373,7 +382,18 @@ function renderCatalog(): void {
       selectHeroGame(game, { revealCardAction: true });
       handleGameLaunch(game);
     });
-    actionOverlay.appendChild(enterBtn);
+
+    const coopBtn = document.createElement('button');
+    coopBtn.type = 'button';
+    coopBtn.className = 'card-coop-btn';
+    coopBtn.textContent = '好友联机';
+    coopBtn.addEventListener('click', (event: MouseEvent) => {
+      event.stopPropagation();
+      selectHeroGame(game, { revealCardAction: true });
+      handleCloudLaunch(game);
+    });
+
+    actionOverlay.append(enterBtn, coopBtn);
     media.appendChild(actionOverlay);
 
     const info = document.createElement('div');
@@ -402,6 +422,7 @@ function renderCatalog(): void {
 function handleGameLaunch(game: ArcadeGame): void {
   const romUrl = resolveRomUrl(config, game.rom);
   const biosUrl = resolveBiosUrl(config, game.bios);
+  const coverUrl = resolveCoverUrl(config, game.cover);
 
   if (!romUrl) {
     showToast('该游戏即将上线，敬请期待');
@@ -414,6 +435,7 @@ function handleGameLaunch(game: ArcadeGame): void {
     type: 'SNK_LAUNCH',
     gameId: game.id,
     gameName: game.title,
+    coverUrl: coverUrl || undefined,
     core: game.core,
     romUrl,
     biosUrl: biosUrl || undefined,
@@ -426,6 +448,80 @@ function handleGameLaunch(game: ArcadeGame): void {
     controlMode,
     touchPadStyle,
   });
+}
+
+function handleCloudLaunch(game: ArcadeGame, roomId = '', playerIndex = 0): void {
+  if (!config.cloudRetroUrl) {
+    showToast('好友联机即将开放，敬请期待');
+    return;
+  }
+
+  recordRecentGame(game.slug);
+  activeCloudIsHost = !roomId;
+  activeCloudGameSlug = game.slug;
+  activeCloudRoomId = roomId;
+  activeCloudSeat = Math.max(0, Math.min(3, playerIndex));
+
+  const coverUrl = resolveCoverUrl(config, game.cover);
+
+  openCloudOverlay({
+    type: 'SNK_CLOUD_LAUNCH',
+    gameSlug: game.slug,
+    gameName: game.title,
+    cloudretroId: game.cloudretroId || game.slug,
+    coverUrl: coverUrl || undefined,
+    roomId: roomId || undefined,
+    playerIndex: activeCloudSeat,
+    cloudRetroUrl: config.cloudRetroUrl,
+    iceServers: config.iceServers,
+    crt: crtCheckboxEl.checked,
+    keymap: { ...keymap },
+    controlMode,
+    touchPadStyle,
+  });
+}
+
+function copyCloudInviteLink(): void {
+  if (!activeCloudRoomId) {
+    showToast('联机房间仍在创建中，请稍候...');
+    return;
+  }
+  const inviteUrl = new URL(window.location.origin);
+  inviteUrl.searchParams.set('room', activeCloudRoomId);
+  if (activeCloudGameSlug) {
+    inviteUrl.searchParams.set('game', activeCloudGameSlug);
+  }
+  const text = inviteUrl.toString();
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    void navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        showToast('邀请链接已复制，发给好友点开即可直接进房 2P 开打');
+      })
+      .catch(() => {
+        fallbackCopyText(text);
+      });
+  } else {
+    fallbackCopyText(text);
+  }
+}
+
+function fallbackCopyText(text: string): void {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try {
+    document.execCommand('copy');
+    showToast('邀请链接已复制，发给好友点开即可直接进房 2P 开打');
+  } catch {
+    showToast('复制失败，请手动分享当前网址');
+  } finally {
+    document.body.removeChild(ta);
+  }
 }
 
 function pushKeyMapToPlayer(): void {
@@ -571,6 +667,7 @@ function openPlayerOverlay(payload: PlayerLaunchPayload): void {
   closePlayerOverlay();
 
   pendingLaunch = payload;
+  cloudRoomControlsEl.hidden = true;
   playerOverlayEl.classList.toggle('is-mobile-mode', payload.controlMode === 'mobile');
   playerGameTitleEl.textContent = payload.gameName;
   syncControlsHint();
@@ -580,6 +677,34 @@ function openPlayerOverlay(payload: PlayerLaunchPayload): void {
   iframe.className = 'player-iframe';
   iframe.src = '/player.html';
   iframe.title = `${payload.gameName} 街机播放器`;
+  iframe.allow = 'autoplay; fullscreen; gamepad';
+  iframe.addEventListener('load', () => {
+    if (activeIframe === iframe && iframe.contentWindow && pendingLaunch) {
+      iframe.contentWindow.postMessage(pendingLaunch, window.location.origin);
+    }
+  });
+
+  activeIframe = iframe;
+  playerFrameWrapEl.appendChild(iframe);
+  playerOverlayEl.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function openCloudOverlay(payload: CloudLaunchPayload): void {
+  closePlayerOverlay();
+
+  pendingLaunch = payload;
+  cloudRoomControlsEl.hidden = true;
+  cloudSeatBtn.textContent = `${payload.playerIndex + 1}P 席位`;
+  playerOverlayEl.classList.toggle('is-mobile-mode', payload.controlMode === 'mobile');
+  playerGameTitleEl.textContent = `${payload.gameName} · 好友联机`;
+  syncControlsHint();
+  crtCheckboxEl.checked = payload.crt;
+
+  const iframe = document.createElement('iframe');
+  iframe.className = 'player-iframe';
+  iframe.src = '/cloud.html';
+  iframe.title = `${payload.gameName} 好友联机`;
   iframe.allow = 'autoplay; fullscreen; gamepad';
   iframe.addEventListener('load', () => {
     if (activeIframe === iframe && iframe.contentWindow && pendingLaunch) {
@@ -603,14 +728,30 @@ function closePlayerOverlay(): void {
     activeIframe = null;
   }
   pendingLaunch = null;
+  activeCloudRoomId = '';
+  activeCloudGameSlug = '';
+  cloudRoomControlsEl.hidden = true;
   playerOverlayEl.hidden = true;
   document.body.style.overflow = '';
+
+  const currentUrl = new URL(window.location.href);
+  if (currentUrl.searchParams.has('room')) {
+    currentUrl.searchParams.delete('room');
+    currentUrl.searchParams.delete('game');
+    window.history.replaceState({}, '', currentUrl.pathname + currentUrl.search);
+  }
 }
 
 function bindEvents(): void {
   window.addEventListener('message', (event: MessageEvent) => {
     if (event.origin !== window.location.origin) return;
-    const msg = event.data as { type?: string; touchPadStyle?: TouchPadStyle } | null;
+    const msg = event.data as {
+      type?: string;
+      touchPadStyle?: TouchPadStyle;
+      roomId?: string;
+      gameSlug?: string;
+      playerIndex?: number;
+    } | null;
     if (!msg || typeof msg !== 'object') return;
     if (
       msg.type === 'SNK_PLAYER_READY' &&
@@ -632,6 +773,22 @@ function bindEvents(): void {
         pendingLaunch = { ...pendingLaunch, touchPadStyle };
       }
       syncControlsHint();
+    } else if (msg.type === 'SNK_CLOUD_ROOM' && msg.roomId) {
+      activeCloudRoomId = msg.roomId;
+      if (msg.gameSlug) activeCloudGameSlug = msg.gameSlug;
+      if (typeof msg.playerIndex === 'number') {
+        activeCloudSeat = msg.playerIndex;
+        cloudSeatBtn.textContent = `${activeCloudSeat + 1}P 席位`;
+      }
+      cloudRoomControlsEl.hidden = false;
+      if (activeCloudIsHost) {
+        showToast('联机房已建好，点上方「复制邀请链接」发给好友即可进房 2P 开打');
+      }
+    } else if (msg.type === 'SNK_CLOUD_SEAT' && typeof msg.playerIndex === 'number') {
+      activeCloudSeat = msg.playerIndex;
+      cloudSeatBtn.textContent = `${activeCloudSeat + 1}P 席位`;
+    } else if (msg.type === 'SNK_CLOUD_COPY_INVITE') {
+      copyCloudInviteLink();
     }
   });
 
@@ -681,12 +838,34 @@ function bindEvents(): void {
     }
   });
 
-  // Hero Play CTA
+  // Hero Play & Co-op CTAs
   heroPlayBtn.addEventListener('click', () => {
     const target = selectedGame || games[0];
     if (target) {
       handleGameLaunch(target);
     }
+  });
+
+  heroCoopBtn.addEventListener('click', () => {
+    const target = selectedGame || games[0];
+    if (target) {
+      handleCloudLaunch(target);
+    }
+  });
+
+  cloudSeatBtn.addEventListener('click', () => {
+    const nextSeat = (activeCloudSeat + 1) % 4;
+    activeCloudSeat = nextSeat;
+    cloudSeatBtn.textContent = `${nextSeat + 1}P 席位`;
+    activeIframe?.contentWindow?.postMessage(
+      { type: 'SNK_SET_PLAYER_INDEX', playerIndex: nextSeat },
+      window.location.origin
+    );
+    showToast(`已切换到 ${nextSeat + 1}P 席位`);
+  });
+
+  cloudInviteBtn.addEventListener('click', () => {
+    copyCloudInviteLink();
   });
 
   // Shelf filter tabs (全部 / 格斗 / 闯关)
@@ -781,14 +960,27 @@ async function init(): Promise<void> {
   bindEvents();
   syncControlsHint();
 
+  const params = new URLSearchParams(window.location.search);
+  const inviteRoomId = params.get('room')?.trim() || '';
+  const inviteGameSlug = params.get('game')?.trim() || '';
+
+  const invitedGame = inviteGameSlug ? games.find((g) => g.slug === inviteGameSlug) : null;
   const initialHero =
-    (recentSlugs[0] && games.find((g) => g.slug === recentSlugs[0])) || games[0] || null;
+    invitedGame ||
+    (recentSlugs[0] && games.find((g) => g.slug === recentSlugs[0])) ||
+    games[0] ||
+    null;
+
   if (initialHero) {
     selectHeroGame(initialHero);
   }
 
   renderSidebar();
   renderCatalog();
+
+  if (inviteRoomId && initialHero) {
+    handleCloudLaunch(initialHero, inviteRoomId, 1);
+  }
 }
 
 void init();

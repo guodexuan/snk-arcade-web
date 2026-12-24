@@ -63,6 +63,7 @@ export interface PlayerLaunchPayload {
   type: 'SNK_LAUNCH';
   gameId: number;
   gameName: string;
+  coverUrl?: string;
   core: string;
   romUrl?: string;
   romFile?: File;
@@ -71,6 +72,22 @@ export interface PlayerLaunchPayload {
   dataPath: string;
   mode: 'local' | 'netplay';
   netplayServerUrl: string;
+  iceServers: IceServerConfig[];
+  crt: boolean;
+  keymap: ArcadeKeyMap;
+  controlMode: ControlMode;
+  touchPadStyle: TouchPadStyle;
+}
+
+export interface CloudLaunchPayload {
+  type: 'SNK_CLOUD_LAUNCH';
+  gameSlug: string;
+  gameName: string;
+  cloudretroId: string;
+  coverUrl?: string;
+  roomId?: string;
+  playerIndex: number;
+  cloudRetroUrl: string;
   iceServers: IceServerConfig[];
   crt: boolean;
   keymap: ArcadeKeyMap;

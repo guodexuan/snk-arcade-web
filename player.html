@@ -40,45 +40,33 @@
         height: 100%;
       }
 
-      /* Make EmulatorJS start button and loading progress centered, crisp & unmistakably legible */
+      /* Keep EmulatorJS built-in sub-step loading text hidden while our unified total progress overlay is active */
+      #game .ejs_loading_text {
+        opacity: 0 !important;
+        pointer-events: none !important;
+      }
+
+      /* Fallback Start button styling (auto-start normally bypasses this) */
       #game .ejs_start_button {
         position: absolute !important;
         top: 50% !important;
         bottom: auto !important;
         left: 50% !important;
         transform: translate(-50%, -50%) !important;
-        z-index: 30 !important;
+        z-index: 25 !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         height: auto !important;
-        min-height: 52px;
-        padding: 14px 36px !important;
+        min-height: 50px;
+        padding: 13px 34px !important;
         line-height: 1.35 !important;
-        font-size: 17px !important;
+        font-size: 16px !important;
         font-weight: 700 !important;
         letter-spacing: 0.04em;
         border-radius: 6px !important;
         background: linear-gradient(180deg, #75b022 0%, #588a1b 100%) !important;
         box-shadow: 0 12px 32px rgba(92, 126, 16, 0.45) !important;
-      }
-
-      #game .ejs_loading_text {
-        position: absolute !important;
-        top: 50% !important;
-        bottom: auto !important;
-        left: 50% !important;
-        transform: translate(-50%, -50%) !important;
-        z-index: 30 !important;
-        color: #f3f6fa !important;
-        font-size: 16px !important;
-        font-weight: 600 !important;
-        padding: 12px 22px !important;
-        border-radius: 6px !important;
-        background: rgba(23, 26, 33, 0.94) !important;
-        border: 1px solid rgba(102, 192, 244, 0.32) !important;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
-        white-space: nowrap;
       }
 
       /* Always disable EmulatorJS built-in virtual gamepad & mobile hamburger (replaced by our pro low-latency touch HUD) */
@@ -394,39 +382,136 @@
         position: absolute;
         inset: 0;
         display: flex;
-        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 14px;
         padding: 24px;
         text-align: center;
-        background: #131b26;
-        z-index: 20;
+        background: #0d141d;
+        z-index: 35;
+        opacity: 1;
+        transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+        overflow: hidden;
+      }
+
+      #status.is-fading {
+        opacity: 0;
+        pointer-events: none;
       }
 
       #status.hidden {
         display: none;
       }
 
+      #status-bg {
+        position: absolute;
+        inset: -24px;
+        background-size: cover;
+        background-position: center;
+        filter: blur(22px) saturate(1.1);
+        transform: scale(1.06);
+        opacity: 0.42;
+      }
+
+      .status-scrim {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at center,
+          rgba(13, 20, 29, 0.48) 0%,
+          rgba(9, 13, 20, 0.88) 100%
+        );
+      }
+
+      .status-card {
+        position: relative;
+        z-index: 2;
+        width: min(420px, 100%);
+        padding: 28px 26px;
+        border-radius: 10px;
+        border: 1px solid rgba(158, 179, 200, 0.18);
+        background: rgba(18, 26, 38, 0.82);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.58);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+
       #status-title {
         margin: 0;
-        font-size: 19px;
+        font-size: 21px;
         font-weight: 700;
+        letter-spacing: 0.01em;
         color: #f3f6fa;
+      }
+
+      #status-progress-wrap {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      #status-progress-wrap[hidden] {
+        display: none;
+      }
+
+      .progress-meta {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      #status-stage {
+        font-size: 13px;
+        font-weight: 500;
+        color: #9eb3c8;
+      }
+
+      #status-percent {
+        font-size: 20px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: #66c0f4;
+        letter-spacing: -0.01em;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(158, 179, 200, 0.16);
+        overflow: hidden;
+      }
+
+      #status-bar-fill {
+        width: 0%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #66c0f4 0%, #75b022 100%);
+        box-shadow: 0 0 14px rgba(102, 192, 244, 0.45);
+        transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
       }
 
       #status-detail {
         margin: 0;
-        max-width: 540px;
+        max-width: 360px;
         font-size: 14px;
         line-height: 1.65;
         color: #9eb3c8;
         word-break: break-word;
       }
 
+      #status-detail[hidden] {
+        display: none;
+      }
+
       #status-action {
         margin-top: 6px;
-        padding: 10px 20px;
+        padding: 10px 22px;
         border: 1px solid rgba(102, 192, 244, 0.35);
         border-radius: 6px;
         background: #213245;
@@ -495,9 +580,22 @@
   <body>
     <div id="stage">
       <div id="status">
-        <p id="status-title">正在加载游戏</p>
-        <p id="status-detail">马上就好，请稍候...</p>
-        <button type="button" id="status-action" hidden>返回游戏库</button>
+        <div id="status-bg" aria-hidden="true"></div>
+        <div class="status-scrim" aria-hidden="true"></div>
+        <div class="status-card">
+          <p id="status-title">正在加载游戏</p>
+          <div id="status-progress-wrap">
+            <div class="progress-meta">
+              <span id="status-stage">正在准备中...</span>
+              <span id="status-percent">0%</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="status-bar-fill"></div>
+            </div>
+          </div>
+          <p id="status-detail" hidden></p>
+          <button type="button" id="status-action" hidden>返回游戏库</button>
+        </div>
       </div>
       <div id="game"></div>
     </div>

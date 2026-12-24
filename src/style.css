@@ -387,6 +387,35 @@ textarea {
   transform: translateY(1px);
 }
 
+.steam-coop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border: 1px solid rgba(102, 192, 244, 0.42);
+  border-radius: var(--radius-sm);
+  background: rgba(20, 31, 45, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #e6f4ff;
+  font-size: var(--text-base);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.steam-coop-btn:hover {
+  border-color: var(--accent-steam);
+  background: rgba(102, 192, 244, 0.2);
+}
+
+.steam-coop-btn:active {
+  transform: translateY(1px);
+}
+
 .modal-primary-btn {
   height: 38px;
   padding: 0 20px;
@@ -518,11 +547,13 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
   padding: 12px;
   background: radial-gradient(
     circle at center,
-    rgba(10, 16, 24, 0.42) 0%,
-    rgba(10, 16, 24, 0.68) 100%
+    rgba(10, 16, 24, 0.44) 0%,
+    rgba(10, 16, 24, 0.72) 100%
   );
   opacity: 0;
   pointer-events: none;
@@ -534,27 +565,39 @@ textarea {
   pointer-events: auto;
 }
 
-.card-enter-btn {
+.card-enter-btn,
+.card-coop-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 22px;
-  border: 0;
+  gap: 7px;
+  height: 38px;
+  padding: 0 18px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, var(--accent-play-top) 0%, var(--accent-play-bot) 100%);
-  color: #ffffff;
-  font-size: var(--text-base);
+  font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 4px 14px rgba(88, 138, 27, 0.42);
   transform: translateY(6px) scale(0.95);
-  transition: transform 180ms var(--ease-out), filter 150ms var(--ease-out);
+  transition: transform 180ms var(--ease-out), filter 150ms var(--ease-out), border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
 }
 
-.cabinet-tile.is-action-open .card-enter-btn {
+.card-enter-btn {
+  border: 0;
+  background: linear-gradient(180deg, var(--accent-play-top) 0%, var(--accent-play-bot) 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48), 0 4px 14px rgba(88, 138, 27, 0.42);
+}
+
+.card-coop-btn {
+  border: 1px solid rgba(102, 192, 244, 0.58);
+  background: rgba(16, 26, 39, 0.84);
+  color: #e6f4ff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+}
+
+.cabinet-tile.is-action-open .card-enter-btn,
+.cabinet-tile.is-action-open .card-coop-btn {
   transform: translateY(0) scale(1);
 }
 
@@ -563,7 +606,14 @@ textarea {
   transform: scale(1.03);
 }
 
-.card-enter-btn:active {
+.card-coop-btn:hover {
+  border-color: var(--accent-steam);
+  background: rgba(102, 192, 244, 0.24);
+  transform: scale(1.03);
+}
+
+.card-enter-btn:active,
+.card-coop-btn:active {
   transform: scale(0.98);
 }
 
@@ -644,6 +694,13 @@ textarea {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cloud-room-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .crt-toggle {
@@ -669,6 +726,18 @@ textarea {
 .bar-btn:hover {
   border-color: var(--accent-steam);
   background: var(--bg-surface-hover);
+}
+
+.bar-btn-invite {
+  border-color: rgba(102, 192, 244, 0.58);
+  background: rgba(102, 192, 244, 0.18);
+  color: #e6f4ff;
+  font-weight: 700;
+}
+
+.bar-btn-invite:hover {
+  border-color: var(--accent-steam);
+  background: rgba(102, 192, 244, 0.3);
 }
 
 .bar-btn-danger {
@@ -948,8 +1017,21 @@ textarea {
     padding: 24px 16px 18px;
   }
 
-  .steam-play-btn {
+  .hero-action-row {
     width: 100%;
+    gap: 10px;
+  }
+
+  .steam-play-btn {
+    flex: 1 1 56%;
+    padding: 0 18px;
+    font-size: var(--text-base);
+  }
+
+  .steam-coop-btn {
+    flex: 1 1 44%;
+    padding: 0 14px;
+    font-size: var(--text-sm);
   }
 
   .shelf-head {
@@ -961,11 +1043,17 @@ textarea {
     gap: 12px;
   }
 
-  .card-enter-btn {
-    height: 34px;
-    padding: 0 14px;
-    font-size: var(--text-sm);
+  .card-action-overlay {
     gap: 6px;
+    padding: 8px;
+  }
+
+  .card-enter-btn,
+  .card-coop-btn {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
   }
 
   .cabinet-info {
