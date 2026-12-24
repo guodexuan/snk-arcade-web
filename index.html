@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>NEO·HALL 街机游戏库 · 点开即玩</title>
+    <title>NEO·HALL 街机游戏库</title>
     <meta
       name="description"
-      content="打开网页点一下就能玩的经典街机游戏库，收录拳皇、合金弹头、侍魂、恐龙快打、三国战纪等 18 款经典街机，电脑手机与手柄通用。"
+      content="经典街机网页游戏库，收录拳皇、合金弹头、侍魂、恐龙快打、三国战纪等经典作品，点开即玩。"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,18 +19,10 @@
   <body>
     <header class="topbar" id="topbar">
       <div class="topbar-inner">
-        <div class="topbar-left">
-          <a href="#library" class="brand" aria-label="NEO·HALL 游戏库首页">
-            <span class="brand-mark" aria-hidden="true"></span>
-            <span class="brand-text" id="site-title">NEO·HALL</span>
-          </a>
-
-          <nav class="nav" aria-label="主导航">
-            <a href="#library" class="nav-link is-active">游戏库</a>
-            <button type="button" class="nav-link nav-btn" id="open-local-modal-btn">本地试玩</button>
-            <button type="button" class="nav-link nav-btn" id="open-keymap-top-btn">按键设置</button>
-          </nav>
-        </div>
+        <a href="#library" class="brand" aria-label="NEO·HALL 首页">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-text" id="site-title">NEO·HALL</span>
+        </a>
 
         <div class="topbar-right">
           <label class="sr-only" for="search-input">搜索游戏</label>
@@ -38,12 +30,10 @@
             id="search-input"
             type="search"
             class="top-search"
-            placeholder="搜索拳皇、合金弹头、三国战纪..."
+            placeholder="搜索游戏..."
             autocomplete="off"
           />
-          <button type="button" class="icon-trigger" id="open-settings-btn" title="源地址与联机设置">
-            设置
-          </button>
+          <button type="button" class="icon-trigger" id="open-keymap-top-btn">按键</button>
         </div>
       </div>
     </header>
@@ -51,17 +41,6 @@
     <div class="steam-shell" id="library">
       <!-- Steam-style Left Library Sidebar (Desktop) -->
       <aside class="steam-sidebar" aria-label="游戏列表">
-        <div class="sidebar-search-wrap">
-          <label class="sr-only" for="sidebar-search">筛选列表</label>
-          <input
-            id="sidebar-search"
-            type="search"
-            class="sidebar-search"
-            placeholder="快速筛选游戏..."
-            autocomplete="off"
-          />
-        </div>
-
         <div class="sidebar-scroll">
           <div class="sidebar-section" id="recent-section" hidden>
             <h2 class="sidebar-heading">最近玩过</h2>
@@ -77,64 +56,32 @@
 
       <!-- Steam-style Main Stage -->
       <main class="steam-main">
-        <!-- Featured / Selected Game Hero Spotlight -->
+        <!-- Featured Game Hero Spotlight -->
         <section class="steam-hero" id="steam-hero" aria-label="当前选中游戏">
           <div class="hero-backdrop" id="hero-backdrop"></div>
           <div class="hero-scrim" aria-hidden="true"></div>
 
           <div class="hero-content">
             <h1 class="hero-title" id="hero-title">拳皇 '97</h1>
-            <p class="hero-meta" id="hero-meta">SNK · 1997 · 格斗 · 支持 2 人</p>
+            <p class="hero-meta" id="hero-meta">1997 · 格斗</p>
 
             <div class="hero-action-row">
               <button type="button" class="steam-play-btn" id="hero-play-btn">
                 <span class="play-triangle" aria-hidden="true">▶</span>
                 <span>开始游戏</span>
               </button>
-
-              <div class="segmented hero-mode-switch" role="radiogroup" aria-label="游玩方式" id="mode-segmented">
-                <button type="button" class="seg-item is-active" data-mode="local" role="radio" aria-checked="true">
-                  直接开玩
-                </button>
-                <button type="button" class="seg-item" data-mode="netplay" role="radio" aria-checked="false">
-                  好友联机
-                </button>
-                <button type="button" class="seg-item" data-mode="cloudretro" role="radio" aria-checked="false">
-                  云端房间
-                </button>
-              </div>
             </div>
-
-            <p class="hero-controls-tip" id="hero-controls-tip">
-              电脑：WSAD 移动 · H/J/K/L 轻重拳脚 · 空格投币 · 回车开始
-            </p>
           </div>
         </section>
 
-        <div class="config-notice" id="rom-notice" hidden>
-          <p class="notice-text">
-            当前尚未配置云端游戏源，你可以点击顶部「本地试玩」直接拖入电脑里的 ROM 开玩，或在右上角「设置」中填入 R2 地址。
-          </p>
-          <button type="button" class="text-action" id="notice-open-settings">去设置</button>
-        </div>
-
-        <!-- Steam Capsule Library Shelf -->
+        <!-- Steam Official Cover Grid -->
         <section class="steam-shelf" aria-label="全部街机游戏">
           <div class="shelf-head">
-            <h2 class="shelf-title" id="shelf-title">精选游戏库</h2>
+            <h2 class="shelf-title" id="shelf-title">全部游戏</h2>
 
-            <div class="segmented shelf-tabs" role="tablist" aria-label="游戏分类筛选" id="platform-tabs">
+            <div class="segmented shelf-tabs" role="tablist" aria-label="游戏分类" id="platform-tabs">
               <button type="button" class="seg-item is-active" data-filter="all" role="tab" aria-selected="true">
                 全部
-              </button>
-              <button type="button" class="seg-item" data-filter="neogeo" role="tab" aria-selected="false">
-                SNK
-              </button>
-              <button type="button" class="seg-item" data-filter="cps" role="tab" aria-selected="false">
-                Capcom
-              </button>
-              <button type="button" class="seg-item" data-filter="pgm" role="tab" aria-selected="false">
-                IGS
               </button>
               <button type="button" class="seg-item" data-filter="格斗" role="tab" aria-selected="false">
                 格斗
@@ -147,12 +94,6 @@
 
           <div class="capsule-grid" id="cabinet-grid" aria-live="polite"></div>
         </section>
-
-        <footer class="footer">
-          <p class="footer-note">
-            NEO·HALL 街机游戏库 · 点封面即可直接开玩，自动识别电脑键盘与手机触屏，支持手柄即插即用。
-          </p>
-        </footer>
       </main>
     </div>
 
@@ -178,7 +119,7 @@
       <div class="player-frame-wrap" id="player-frame-wrap"></div>
     </div>
 
-    <!-- Keymap & Control Mode Modal (global: works from homepage AND inside game!) -->
+    <!-- Keymap & Control Mode Modal -->
     <div class="modal-backdrop" id="keymap-modal" hidden role="dialog" aria-modal="true" aria-labelledby="keymap-title">
       <div class="modal-panel modal-panel-keymap">
         <div class="modal-header">
@@ -200,7 +141,7 @@
 
         <div id="pc-keymap-panel">
           <p class="body-copy keymap-intro">
-            点击任意键位后再按键盘即可改键，修改立即生效并自动保存，所有游戏通用。按 Esc 取消录入。
+            点击任意键位后再按键盘即可改键，修改立即生效并自动保存。按 Esc 取消录入。
           </p>
           <div class="keymap-groups" id="keymap-groups"></div>
         </div>
@@ -218,144 +159,14 @@
             </div>
           </div>
           <ul class="mobile-guide-list">
-            <li><strong>满屏更大画面</strong>：隐藏顶部占用栏，小巧高透明按键直接悬浮在游戏画面角落。</li>
-            <li><strong>投币与开始自动隐藏</strong>：开局顶部轻点「投币」→「开始」后自动收起，战斗全程不挡视线；续币点右上角「菜单」即可。</li>
-            <li><strong>两种方向都支持搓招</strong>：独立方向键点按选人不串格，手指滑过相邻方向照样轻松发波放必杀。</li>
+            <li><strong>满屏大画面</strong>：小巧高透明按键直接悬浮在游戏画面角落。</li>
+            <li><strong>投币与开始自动隐藏</strong>：开局点完「开始」后自动收起，续币点右上角「菜单」。</li>
           </ul>
         </div>
 
         <div class="modal-footer">
           <button type="button" class="bar-btn" id="reset-keymap-btn">恢复默认（WSAD + HJKL）</button>
           <button type="button" class="steam-play-btn modal-primary-btn" id="done-keymap-btn">完成</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Local ROM Runner Modal (tucked cleanly off the main Steam shelf!) -->
-    <div class="modal-backdrop" id="local-rom-modal" hidden role="dialog" aria-modal="true" aria-labelledby="local-rom-title">
-      <div class="modal-panel">
-        <div class="modal-header">
-          <h2 id="local-rom-title" class="modal-title">本地 ROM 直接试玩</h2>
-          <button type="button" class="bar-btn" id="close-local-modal-btn">关闭</button>
-        </div>
-
-        <p class="body-copy">
-          把电脑或手机里的街机 `.zip` 文件拖进来即可在浏览器本地直接玩，不会上传到服务器。SNK 游戏需同时选入 <code>neogeo.zip</code>，IGS 游戏需选入 <code>pgm.zip</code>。
-        </p>
-
-        <div class="drop-panel" id="drop-panel">
-          <div class="drop-row">
-            <label class="file-slot" for="local-rom-input">
-              <span class="file-slot-title">游戏 ROM 压缩包（必选）</span>
-              <span class="file-slot-meta" id="local-rom-name">点击选择或拖拽 .zip 文件到这里</span>
-              <input id="local-rom-input" type="file" accept=".zip,.7z,.rom" />
-            </label>
-
-            <label class="file-slot" for="local-bios-input">
-              <span class="file-slot-title">基板 BIOS（SNK / IGS 需要）</span>
-              <span class="file-slot-meta" id="local-bios-name">可选 neogeo.zip 或 pgm.zip</span>
-              <input id="local-bios-input" type="file" accept=".zip" />
-            </label>
-          </div>
-
-          <div class="drop-actions">
-            <label class="core-pick">
-              <span>运行核心</span>
-              <select id="local-core-select" class="select-input">
-                <option value="arcade">FBNeo（推荐，SNK / CPS / IGS 全兼容）</option>
-                <option value="fbalpha2012_cps1">FBAlpha 2012 CPS-1</option>
-                <option value="fbalpha2012_cps2">FBAlpha 2012 CPS-2</option>
-                <option value="mame2003_plus">MAME 2003 Plus</option>
-              </select>
-            </label>
-
-            <button type="button" class="steam-play-btn modal-primary-btn" id="launch-local-btn">
-              ▶ 立即开玩
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Advanced Settings Modal -->
-    <div class="modal-backdrop" id="settings-modal" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <div class="modal-panel">
-        <div class="modal-header">
-          <h2 id="settings-title" class="modal-title">高级设置（资源与联机地址）</h2>
-          <button type="button" class="bar-btn" id="close-settings-btn">关闭</button>
-        </div>
-
-        <form id="settings-form" class="settings-form">
-          <p class="body-copy">
-            普通玩家无需修改，默认已连接好云端游戏库与联机服务。如需切换自定义存储或自建联机服，可在此填写并保存。
-          </p>
-
-          <label class="field">
-            <span>ROM 静态资源地址</span>
-            <input type="url" id="cfg-rom-base" placeholder="https://roms.your-domain.com/roms" />
-          </label>
-
-          <label class="field">
-            <span>BIOS 目录地址</span>
-            <input type="url" id="cfg-bios-base" placeholder="https://roms.your-domain.com/bios" />
-          </label>
-
-          <label class="field">
-            <span>自定义封面目录（留空使用内置高清封面）</span>
-            <input type="url" id="cfg-cover-base" placeholder="留空即可" />
-          </label>
-
-          <label class="field">
-            <span>云端房间联机地址（CloudRetro）</span>
-            <input type="url" id="cfg-cloudretro" placeholder="https://snk-live.ryin.vip" />
-          </label>
-
-          <label class="field">
-            <span>好友联机信令地址（Netplay）</span>
-            <input type="url" id="cfg-netplay" placeholder="https://snk-netplay.ryin.vip" />
-          </label>
-
-          <label class="field">
-            <span>ICE / TURN 穿透配置 JSON</span>
-            <textarea id="cfg-ice" rows="3" spellcheck="false"></textarea>
-          </label>
-
-          <div class="modal-footer">
-            <button type="button" class="bar-btn" id="reset-settings-btn">恢复默认</button>
-            <button type="button" class="bar-btn" id="export-config-btn">复制配置</button>
-            <button type="submit" class="steam-play-btn modal-primary-btn">保存并应用</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Missing ROM Prompt Modal -->
-    <div class="modal-backdrop" id="quick-rom-modal" hidden role="dialog" aria-modal="true" aria-labelledby="quick-rom-title">
-      <div class="modal-panel modal-panel-sm">
-        <div class="modal-header">
-          <h2 id="quick-rom-title" class="modal-title">选择本地 ROM 启动</h2>
-          <button type="button" class="bar-btn" id="close-quick-rom-btn">取消</button>
-        </div>
-
-        <div class="quick-rom-body">
-          <p class="body-copy" id="quick-rom-desc"></p>
-
-          <label class="file-slot" for="quick-rom-file">
-            <span class="file-slot-title" id="quick-rom-file-label">选择游戏 ROM</span>
-            <span class="file-slot-meta" id="quick-rom-file-name">未选择文件</span>
-            <input id="quick-rom-file" type="file" accept=".zip,.7z" />
-          </label>
-
-          <label class="file-slot" for="quick-bios-file" id="quick-bios-wrap">
-            <span class="file-slot-title" id="quick-bios-file-label">选择基板 BIOS</span>
-            <span class="file-slot-meta" id="quick-bios-file-name">未选择文件</span>
-            <input id="quick-bios-file" type="file" accept=".zip" />
-          </label>
-
-          <div class="modal-footer">
-            <button type="button" class="bar-btn" id="quick-go-settings">高级设置</button>
-            <button type="button" class="steam-play-btn modal-primary-btn" id="quick-launch-btn">▶ 立即开始</button>
-          </div>
         </div>
       </div>
     </div>

@@ -14,7 +14,6 @@
   --accent-steam: #66c0f4;
   --accent-play-top: #75b022;
   --accent-play-bot: #588a1b;
-  --accent-play-hover: #8ed629;
   --accent-gold: #f5b700;
   --accent-danger: #c93b3b;
 
@@ -29,7 +28,7 @@
   --radius-sm: 4px;
   --radius-md: 8px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --topbar-h: 58px;
+  --topbar-h: 56px;
 }
 
 *,
@@ -68,14 +67,6 @@ textarea {
   color: inherit;
 }
 
-code {
-  font-size: var(--text-sm);
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  background: rgba(102, 192, 244, 0.12);
-  color: #dbeafe;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -92,7 +83,7 @@ code {
   display: none !important;
 }
 
-/* Steam Top Bar */
+/* Minimal Steam Top Bar */
 .topbar {
   position: sticky;
   top: 0;
@@ -108,14 +99,7 @@ code {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-}
-
-.topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  min-width: 0;
+  gap: 16px;
 }
 
 .brand {
@@ -141,43 +125,6 @@ code {
   color: var(--text-primary);
 }
 
-.nav {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-}
-
-.nav-link {
-  position: relative;
-  padding: 6px 0;
-  font-size: var(--text-base);
-  font-weight: 500;
-  color: var(--text-muted);
-  transition: color 150ms var(--ease-out);
-}
-
-.nav-btn {
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.nav-link:hover,
-.nav-link:focus-visible,
-.nav-link.is-active {
-  color: var(--text-primary);
-}
-
-.nav-link.is-active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -15px;
-  height: 3px;
-  background: var(--accent-steam);
-}
-
 .topbar-right {
   display: flex;
   align-items: center;
@@ -186,7 +133,7 @@ code {
 }
 
 .top-search {
-  width: 240px;
+  width: 220px;
   height: 34px;
   padding: 0 12px;
   border: 1px solid var(--border-subtle);
@@ -204,7 +151,7 @@ code {
 
 .icon-trigger {
   height: 34px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
@@ -224,7 +171,7 @@ code {
 /* Steam 2-Pane Library Shell */
 .steam-shell {
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
+  grid-template-columns: 244px minmax(0, 1fr);
   min-height: calc(100dvh - var(--topbar-h));
 }
 
@@ -239,36 +186,14 @@ code {
   border-right: 1px solid var(--border-subtle);
 }
 
-.sidebar-search-wrap {
-  padding: 12px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.sidebar-search {
-  width: 100%;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-  transition: border-color 150ms var(--ease-out);
-}
-
-.sidebar-search:focus {
-  outline: none;
-  border-color: var(--accent-steam);
-}
-
 .sidebar-scroll {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 10px 8px 20px;
+  padding: 14px 8px 24px;
 }
 
 .sidebar-section + .sidebar-section {
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 .sidebar-heading {
@@ -317,7 +242,7 @@ code {
 }
 
 .sidebar-thumb {
-  width: 38px;
+  width: 40px;
   height: 22px;
   border-radius: 3px;
   object-fit: cover;
@@ -341,7 +266,7 @@ code {
 /* Steam Featured Game Spotlight Hero */
 .steam-hero {
   position: relative;
-  min-height: 360px;
+  min-height: 330px;
   display: flex;
   align-items: flex-end;
   overflow: hidden;
@@ -353,8 +278,7 @@ code {
   position: absolute;
   inset: 0;
   background-size: cover;
-  background-position: center 25%;
-  transform: scale(1.02);
+  background-position: center;
   transition: opacity 220ms var(--ease-out);
 }
 
@@ -364,14 +288,14 @@ code {
   background:
     linear-gradient(
       90deg,
-      rgba(27, 40, 56, 0.94) 0%,
-      rgba(27, 40, 56, 0.72) 45%,
-      rgba(27, 40, 56, 0.2) 100%
+      rgba(23, 30, 41, 0.94) 0%,
+      rgba(23, 30, 41, 0.68) 38%,
+      rgba(23, 30, 41, 0.14) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(23, 26, 33, 0.12) 0%,
-      rgba(27, 40, 56, 0.55) 72%,
+      rgba(23, 26, 33, 0.08) 0%,
+      rgba(27, 40, 56, 0.45) 72%,
       #1b2838 100%
     );
 }
@@ -380,21 +304,21 @@ code {
   position: relative;
   z-index: 2;
   width: 100%;
-  padding: 40px 36px 28px;
+  padding: 36px 36px 28px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .hero-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 4vw, 3.1rem);
+  font-size: clamp(2rem, 3.8vw, 2.9rem);
   font-weight: 700;
-  line-height: 1.06;
+  line-height: 1.08;
   letter-spacing: -0.025em;
   color: #ffffff;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
 }
 
 .hero-meta {
@@ -405,11 +329,10 @@ code {
 }
 
 .hero-action-row {
-  margin-top: 8px;
+  margin-top: 10px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: 14px;
 }
 
 /* Iconic Steam Play Green Button */
@@ -419,7 +342,7 @@ code {
   justify-content: center;
   gap: 10px;
   height: 46px;
-  padding: 0 32px;
+  padding: 0 34px;
   border: 0;
   border-radius: var(--radius-sm);
   background: linear-gradient(180deg, var(--accent-play-top) 0%, var(--accent-play-bot) 100%);
@@ -450,12 +373,6 @@ code {
   font-size: 0.85em;
 }
 
-.hero-controls-tip {
-  margin: 4px 0 0;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
 /* Connected Segmented Controls */
 .segmented {
   display: inline-flex;
@@ -470,7 +387,7 @@ code {
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  padding: 7px 14px;
+  padding: 7px 16px;
   font-size: var(--text-sm);
   font-weight: 500;
   border-radius: 3px;
@@ -489,40 +406,9 @@ code {
   font-weight: 700;
 }
 
-.config-notice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin: 20px 36px 0;
-  padding: 12px 16px;
-  background: rgba(245, 183, 0, 0.1);
-  border-left: 3px solid var(--accent-gold);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-}
-
-.notice-text {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: #e7ecf7;
-}
-
-.text-action {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--accent-gold);
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
 /* Steam Game Shelf */
 .steam-shelf {
-  padding: 26px 36px 40px;
+  padding: 24px 36px 48px;
   flex: 1 1 auto;
 }
 
@@ -532,7 +418,7 @@ code {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .shelf-title {
@@ -589,6 +475,7 @@ code {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   transition: transform 240ms var(--ease-out);
 }
 
@@ -597,7 +484,7 @@ code {
 }
 
 .cabinet-info {
-  padding: 12px 14px 13px;
+  padding: 11px 14px 12px;
 }
 
 .cabinet-head {
@@ -623,33 +510,12 @@ code {
   flex-shrink: 0;
 }
 
-.cabinet-sub {
-  margin: 4px 0 0;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .empty-state {
   grid-column: 1 / -1;
   padding: 48px 20px;
   text-align: center;
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
-  color: var(--text-muted);
-}
-
-/* Footer */
-.footer {
-  border-top: 1px solid var(--border-subtle);
-  padding: 18px 36px 26px;
-}
-
-.footer-note {
-  margin: 0;
-  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
@@ -663,11 +529,6 @@ code {
   background: #07090e;
 }
 
-.player-overlay[hidden] {
-  display: none;
-}
-
-/* On mobile mode, hide top bar completely so the game canvas fills 100% of the screen! */
 .player-overlay.is-mobile-mode .player-bar {
   display: none;
 }
@@ -751,7 +612,7 @@ code {
   background: #090c12;
 }
 
-/* Modals */
+/* Keymap Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -764,26 +625,14 @@ code {
   backdrop-filter: blur(6px);
 }
 
-.modal-backdrop[hidden] {
-  display: none;
-}
-
 .modal-panel {
-  width: min(600px, 100%);
+  width: min(560px, 100%);
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   padding: 24px;
   background: var(--bg-sidebar);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-}
-
-.modal-panel-sm {
-  width: min(480px, 100%);
-}
-
-.modal-panel-keymap {
-  width: min(560px, 100%);
 }
 
 .modal-header {
@@ -807,119 +656,6 @@ code {
   max-width: 62ch;
 }
 
-/* Local ROM Drop inside Modal */
-.drop-panel {
-  padding: 18px;
-  background: var(--bg-page);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  transition: border-color 160ms var(--ease-out);
-}
-
-.drop-panel.is-dragover {
-  border-color: var(--accent-steam);
-}
-
-.drop-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.file-slot {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-input);
-  cursor: pointer;
-  transition: border-color 150ms var(--ease-out);
-}
-
-.file-slot:hover {
-  border-color: var(--accent-steam);
-}
-
-.file-slot input[type='file'] {
-  display: none;
-}
-
-.file-slot-title {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.file-slot-meta {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  word-break: break-all;
-}
-
-.drop-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.core-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.select-input {
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-input);
-  font-size: var(--text-sm);
-  color: var(--text-primary);
-}
-
-/* Forms inside Settings & Quick Modals */
-.settings-form,
-.quick-rom-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.field input,
-.field textarea {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-input);
-  color: var(--text-primary);
-  font-size: var(--text-sm);
-}
-
-.field input:focus,
-.field textarea:focus {
-  outline: none;
-  border-color: var(--accent-steam);
-}
-
 .modal-footer {
   display: flex;
   align-items: center;
@@ -929,7 +665,6 @@ code {
   flex-wrap: wrap;
 }
 
-/* Keymap & Control Mode Modal */
 .control-mode-bar {
   display: flex;
   flex-direction: column;
@@ -1083,10 +818,6 @@ code {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
-.toast[hidden] {
-  display: none;
-}
-
 /* Responsive */
 @media (max-width: 1120px) {
   .capsule-grid {
@@ -1104,81 +835,41 @@ code {
   }
 
   .topbar-inner {
-    padding: 0 14px;
-    gap: 10px;
-  }
-
-  .topbar-left {
-    gap: 16px;
+    padding: 0 16px;
   }
 
   .top-search {
-    width: 150px;
+    width: 170px;
   }
 
   .hero-content {
-    padding: 32px 20px 22px;
+    padding: 28px 20px 22px;
   }
 
   .steam-shelf {
-    padding: 20px 16px 32px;
-  }
-
-  .footer {
-    padding: 16px;
+    padding: 20px 16px 36px;
   }
 }
 
 @media (max-width: 640px) {
-  .nav {
-    gap: 12px;
-  }
-
-  .nav-link:first-child {
-    display: none;
-  }
-
   .top-search {
     display: none;
   }
 
   .steam-hero {
-    min-height: 290px;
+    min-height: 230px;
   }
 
   .hero-content {
-    padding: 28px 16px 20px;
-  }
-
-  .hero-action-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    padding: 24px 16px 18px;
   }
 
   .steam-play-btn {
     width: 100%;
   }
 
-  .hero-mode-switch {
-    width: 100%;
-  }
-
-  .hero-mode-switch .seg-item {
-    flex: 1 1 33.33%;
-    text-align: center;
-    padding: 7px 6px;
-  }
-
-  .shelf-tabs {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .shelf-tabs .seg-item {
-    flex: 1 1 auto;
-    text-align: center;
-    padding: 7px 6px;
+  .shelf-head {
+    gap: 12px;
   }
 
   .capsule-grid {
@@ -1187,18 +878,13 @@ code {
   }
 
   .cabinet-info {
-    padding: 8px 10px 10px;
+    padding: 8px 10px 9px;
   }
 
   .cabinet-name {
     font-size: var(--text-sm);
   }
 
-  .cabinet-sub {
-    display: none;
-  }
-
-  .drop-row,
   .keymap-grid {
     grid-template-columns: 1fr;
   }

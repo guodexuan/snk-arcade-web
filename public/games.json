@@ -12,7 +12,7 @@
     "rom": "kof97.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/kof97.webp",
+    "cover": "/covers/official/kof97.webp",
     "palette": [
       "#1E0B14",
       "#B91C1C",
@@ -34,7 +34,7 @@
     "rom": "kof98.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/kof98.webp",
+    "cover": "/covers/official/kof98.webp",
     "palette": [
       "#0B1628",
       "#1D4ED8",
@@ -56,7 +56,7 @@
     "rom": "kof2002.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/kof2002.webp",
+    "cover": "/covers/official/kof2002.webp",
     "palette": [
       "#170D29",
       "#7C3AED",
@@ -78,7 +78,7 @@
     "rom": "mslug.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/mslug.webp",
+    "cover": "/covers/official/mslug.webp",
     "palette": [
       "#111C12",
       "#3F6212",
@@ -100,7 +100,7 @@
     "rom": "mslugx.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/mslugx.webp",
+    "cover": "/covers/official/mslugx.webp",
     "palette": [
       "#1F140A",
       "#B45309",
@@ -122,7 +122,7 @@
     "rom": "mslug3.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/mslug3.webp",
+    "cover": "/covers/official/mslug3.webp",
     "palette": [
       "#0A1C26",
       "#0369A1",
@@ -144,7 +144,7 @@
     "rom": "samsho2.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/samsho2.webp",
+    "cover": "/covers/official/samsho2.webp",
     "palette": [
       "#240B0C",
       "#991B1B",
@@ -166,7 +166,7 @@
     "rom": "samsho4.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/samsho4.webp",
+    "cover": "/covers/official/samsho4.webp",
     "palette": [
       "#1E091A",
       "#86198F",
@@ -188,7 +188,7 @@
     "rom": "lastbld2.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/lastbld2.webp",
+    "cover": "/covers/official/lastbld2.webp",
     "palette": [
       "#0B1A22",
       "#0F766E",
@@ -210,7 +210,7 @@
     "rom": "garou.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/garou.webp",
+    "cover": "/covers/official/garou.webp",
     "palette": [
       "#1A120A",
       "#C2410C",
@@ -232,7 +232,7 @@
     "rom": "sengoku3.zip",
     "bios": "neogeo.zip",
     "core": "arcade",
-    "cover": "/covers/sengoku3.webp",
+    "cover": "/covers/official/sengoku3.webp",
     "palette": [
       "#141126",
       "#4338CA",
@@ -254,7 +254,7 @@
     "rom": "dino.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "/covers/dino.webp",
+    "cover": "/covers/official/dino.webp",
     "palette": [
       "#1A160B",
       "#A16207",
@@ -276,7 +276,7 @@
     "rom": "wof.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "/covers/wof.webp",
+    "cover": "/covers/official/wof.webp",
     "palette": [
       "#210D0D",
       "#B91C1C",
@@ -298,7 +298,7 @@
     "rom": "knights.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "/covers/knights.webp",
+    "cover": "/covers/official/knights.webp",
     "palette": [
       "#0F172A",
       "#1E40AF",
@@ -320,7 +320,7 @@
     "rom": "captcomm.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "/covers/captcomm.webp",
+    "cover": "/covers/official/captcomm.webp",
     "palette": [
       "#091A2E",
       "#0284C7",
@@ -342,7 +342,7 @@
     "rom": "sf2ce.zip",
     "bios": "",
     "core": "arcade",
-    "cover": "/covers/sf2ce.webp",
+    "cover": "/covers/official/sf2ce.webp",
     "palette": [
       "#1E120C",
       "#DC2626",
@@ -364,7 +364,7 @@
     "rom": "kov.zip",
     "bios": "pgm.zip",
     "core": "arcade",
-    "cover": "/covers/kov.webp",
+    "cover": "/covers/official/kov.webp",
     "palette": [
       "#0D1C18",
       "#047857",
@@ -386,7 +386,7 @@
     "rom": "orlegend.zip",
     "bios": "pgm.zip",
     "core": "arcade",
-    "cover": "/covers/orlegend.webp",
+    "cover": "/covers/official/orlegend.webp",
     "palette": [
       "#1C110A",
       "#C2410C",

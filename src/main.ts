@@ -1,12 +1,9 @@
 import './style.css';
 import {
-  clearLocalConfig,
   loadRuntimeConfig,
-  normalizeConfig,
   resolveBiosUrl,
   resolveCoverUrl,
   resolveRomUrl,
-  saveLocalConfig,
 } from './config';
 import {
   KEYMAP_GROUPS,
@@ -27,8 +24,6 @@ import type {
   ArcadeKeyAction,
   ArcadeKeyMap,
   ControlMode,
-  IceServerConfig,
-  PlayMode,
   PlayerLaunchPayload,
   RuntimeConfig,
   TouchPadStyle,
@@ -50,29 +45,17 @@ let selectedGame: ArcadeGame | null = null;
 let recentSlugs: string[] = loadRecentSlugs();
 let activeFilter = 'all';
 let searchTerm = '';
-let sidebarSearchTerm = '';
-let playMode: PlayMode = 'local';
-
-let localRomFile: File | null = null;
-let localBiosFile: File | null = null;
-
-let quickTargetGame: ArcadeGame | null = null;
-let quickRomFile: File | null = null;
-let quickBiosFile: File | null = null;
 
 let activeIframe: HTMLIFrameElement | null = null;
 let pendingLaunch: PlayerLaunchPayload | null = null;
 let toastTimer: number | undefined;
 
-// Header & Steam Layout Elements
+// Header
 const siteTitleEl = document.getElementById('site-title') as HTMLElement;
 const searchInputEl = document.getElementById('search-input') as HTMLInputElement;
-const openLocalModalBtn = document.getElementById('open-local-modal-btn') as HTMLButtonElement;
 const openKeymapTopBtn = document.getElementById('open-keymap-top-btn') as HTMLButtonElement;
-const openSettingsBtn = document.getElementById('open-settings-btn') as HTMLButtonElement;
 
-// Left Steam Sidebar
-const sidebarSearchEl = document.getElementById('sidebar-search') as HTMLInputElement;
+// Left Sidebar
 const recentSectionEl = document.getElementById('recent-section') as HTMLElement;
 const recentListEl = document.getElementById('recent-list') as HTMLElement;
 const allGamesHeadingEl = document.getElementById('all-games-heading') as HTMLElement;
@@ -83,12 +66,8 @@ const heroBackdropEl = document.getElementById('hero-backdrop') as HTMLElement;
 const heroTitleEl = document.getElementById('hero-title') as HTMLElement;
 const heroMetaEl = document.getElementById('hero-meta') as HTMLElement;
 const heroPlayBtn = document.getElementById('hero-play-btn') as HTMLButtonElement;
-const modeSegmentedEl = document.getElementById('mode-segmented') as HTMLElement;
-const heroControlsTipEl = document.getElementById('hero-controls-tip') as HTMLElement;
 
 // Shelf
-const romNoticeEl = document.getElementById('rom-notice') as HTMLElement;
-const noticeOpenSettingsBtn = document.getElementById('notice-open-settings') as HTMLButtonElement;
 const shelfTitleEl = document.getElementById('shelf-title') as HTMLElement;
 const platformTabsEl = document.getElementById('platform-tabs') as HTMLElement;
 const cabinetGridEl = document.getElementById('cabinet-grid') as HTMLElement;
@@ -103,7 +82,7 @@ const crtCheckboxEl = document.getElementById('crt-checkbox') as HTMLInputElemen
 const playerFullscreenBtn = document.getElementById('player-fullscreen-btn') as HTMLButtonElement;
 const playerCloseBtn = document.getElementById('player-close-btn') as HTMLButtonElement;
 
-// Keymap & Mode Modal
+// Keymap Modal
 const keymapModalEl = document.getElementById('keymap-modal') as HTMLElement;
 const controlModeSegmentedEl = document.getElementById('control-mode-segmented') as HTMLElement;
 const controlModeNoteEl = document.getElementById('control-mode-note') as HTMLElement;
@@ -114,45 +93,6 @@ const keymapGroupsEl = document.getElementById('keymap-groups') as HTMLElement;
 const closeKeymapBtn = document.getElementById('close-keymap-btn') as HTMLButtonElement;
 const doneKeymapBtn = document.getElementById('done-keymap-btn') as HTMLButtonElement;
 const resetKeymapBtn = document.getElementById('reset-keymap-btn') as HTMLButtonElement;
-
-// Local ROM Modal
-const localRomModalEl = document.getElementById('local-rom-modal') as HTMLElement;
-const closeLocalModalBtn = document.getElementById('close-local-modal-btn') as HTMLButtonElement;
-const dropPanelEl = document.getElementById('drop-panel') as HTMLElement;
-const localRomInputEl = document.getElementById('local-rom-input') as HTMLInputElement;
-const localBiosInputEl = document.getElementById('local-bios-input') as HTMLInputElement;
-const localRomNameEl = document.getElementById('local-rom-name') as HTMLElement;
-const localBiosNameEl = document.getElementById('local-bios-name') as HTMLElement;
-const localCoreSelectEl = document.getElementById('local-core-select') as HTMLSelectElement;
-const launchLocalBtn = document.getElementById('launch-local-btn') as HTMLButtonElement;
-
-// Settings Modal
-const settingsModalEl = document.getElementById('settings-modal') as HTMLElement;
-const closeSettingsBtn = document.getElementById('close-settings-btn') as HTMLButtonElement;
-const resetSettingsBtn = document.getElementById('reset-settings-btn') as HTMLButtonElement;
-const exportConfigBtn = document.getElementById('export-config-btn') as HTMLButtonElement;
-const settingsFormEl = document.getElementById('settings-form') as HTMLFormElement;
-const cfgRomBaseEl = document.getElementById('cfg-rom-base') as HTMLInputElement;
-const cfgBiosBaseEl = document.getElementById('cfg-bios-base') as HTMLInputElement;
-const cfgCoverBaseEl = document.getElementById('cfg-cover-base') as HTMLInputElement;
-const cfgCloudRetroEl = document.getElementById('cfg-cloudretro') as HTMLInputElement;
-const cfgNetplayEl = document.getElementById('cfg-netplay') as HTMLInputElement;
-const cfgIceEl = document.getElementById('cfg-ice') as HTMLTextAreaElement;
-
-// Quick Missing ROM Modal
-const quickRomModalEl = document.getElementById('quick-rom-modal') as HTMLElement;
-const quickRomTitleEl = document.getElementById('quick-rom-title') as HTMLElement;
-const quickRomDescEl = document.getElementById('quick-rom-desc') as HTMLElement;
-const quickRomFileEl = document.getElementById('quick-rom-file') as HTMLInputElement;
-const quickRomFileLabelEl = document.getElementById('quick-rom-file-label') as HTMLElement;
-const quickRomFileNameEl = document.getElementById('quick-rom-file-name') as HTMLElement;
-const quickBiosWrapEl = document.getElementById('quick-bios-wrap') as HTMLElement;
-const quickBiosFileEl = document.getElementById('quick-bios-file') as HTMLInputElement;
-const quickBiosFileLabelEl = document.getElementById('quick-bios-file-label') as HTMLElement;
-const quickBiosFileNameEl = document.getElementById('quick-bios-file-name') as HTMLElement;
-const closeQuickRomBtn = document.getElementById('close-quick-rom-btn') as HTMLButtonElement;
-const quickGoSettingsBtn = document.getElementById('quick-go-settings') as HTMLButtonElement;
-const quickLaunchBtn = document.getElementById('quick-launch-btn') as HTMLButtonElement;
 
 const toastEl = document.getElementById('toast') as HTMLElement;
 
@@ -187,37 +127,18 @@ function showToast(message: string): void {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     toastEl.hidden = true;
-  }, 3000);
-}
-
-function updateStatusIndicators(): void {
-  siteTitleEl.textContent = config.siteName.replace(/\s*街机厅$/, '') || 'NEO·HALL';
-  romNoticeEl.hidden = Boolean(config.romBaseUrl) || playMode === 'cloudretro';
-}
-
-function syncModeUI(): void {
-  const buttons = modeSegmentedEl.querySelectorAll<HTMLButtonElement>('[data-mode]');
-  buttons.forEach((btn) => {
-    const isActive = btn.dataset.mode === playMode;
-    btn.classList.toggle('is-active', isActive);
-    btn.setAttribute('aria-checked', String(isActive));
-  });
-  updateStatusIndicators();
+  }, 2800);
 }
 
 function syncControlsHint(): void {
-  const summary = controlMode === 'mobile' ? MOBILE_CONTROL_SUMMARY : formatKeySummary(keymap);
-  playerGameControlsEl.textContent = summary;
-  heroControlsTipEl.textContent =
-    controlMode === 'mobile'
-      ? `手机触屏（${touchPadStyle === 'dpad' ? '独立上下左右' : '精准摇杆'}）：满屏透明按键 · 顶部投币开始（开打自动隐藏）`
-      : `电脑键盘：${summary}`;
+  playerGameControlsEl.textContent =
+    controlMode === 'mobile' ? MOBILE_CONTROL_SUMMARY : formatKeySummary(keymap);
 }
 
 function selectHeroGame(game: ArcadeGame): void {
   selectedGame = game;
   heroTitleEl.textContent = game.title;
-  heroMetaEl.textContent = `${game.publisher} · ${game.year} · ${game.genre} · 支持 ${game.players} 人`;
+  heroMetaEl.textContent = `${game.year} · ${game.genre}`;
 
   const coverUrl = resolveCoverUrl(config, game.cover);
   if (coverUrl) {
@@ -226,7 +147,6 @@ function selectHeroGame(game: ArcadeGame): void {
     heroBackdropEl.style.backgroundImage = `linear-gradient(135deg, ${game.palette[0]}, ${game.palette[1]})`;
   }
 
-  // Highlight selected item across sidebar & grid
   sidebarListEl.querySelectorAll<HTMLButtonElement>('.sidebar-item').forEach((btn) => {
     btn.classList.toggle('is-selected', btn.dataset.slug === game.slug);
   });
@@ -276,9 +196,8 @@ function buildSidebarItem(game: ArcadeGame): HTMLLIElement {
 }
 
 function renderSidebar(): void {
-  const kw = sidebarSearchTerm.trim().toLowerCase();
+  const kw = searchTerm.trim().toLowerCase();
 
-  // Recently played
   const recentGames = recentSlugs
     .map((slug) => games.find((g) => g.slug === slug))
     .filter((g): g is ArcadeGame => Boolean(g));
@@ -295,10 +214,9 @@ function renderSidebar(): void {
     recentSectionEl.hidden = true;
   }
 
-  // All games
   const filteredSidebar = games.filter((game) => {
     if (!kw) return true;
-    const hay = `${game.title} ${game.subtitle} ${game.publisher} ${game.rom} ${game.genre}`.toLowerCase();
+    const hay = `${game.title} ${game.subtitle} ${game.publisher} ${game.genre}`.toLowerCase();
     return hay.includes(kw);
   });
 
@@ -313,8 +231,6 @@ function renderSidebar(): void {
 
 function matchesShelfFilter(game: ArcadeGame): boolean {
   if (activeFilter === 'all') return true;
-  if (activeFilter === 'cps') return game.platform === 'cps1' || game.platform === 'cps2';
-  if (activeFilter === 'neogeo' || activeFilter === 'pgm') return game.platform === activeFilter;
   if (activeFilter === '格斗') return game.genre === '格斗';
   if (activeFilter === '动作') return game.genre === '动作射击' || game.genre === '清版闯关';
   return true;
@@ -325,11 +241,11 @@ function renderCatalog(): void {
   const filtered = games.filter((game) => {
     if (!matchesShelfFilter(game)) return false;
     if (!keyword) return true;
-    const haystack = `${game.title} ${game.subtitle} ${game.publisher} ${game.rom} ${game.genre}`.toLowerCase();
+    const haystack = `${game.title} ${game.subtitle} ${game.publisher} ${game.genre}`.toLowerCase();
     return haystack.includes(keyword);
   });
 
-  shelfTitleEl.textContent = keyword ? `搜索结果 (${filtered.length})` : `精选游戏库 (${filtered.length})`;
+  shelfTitleEl.textContent = keyword ? `搜索结果 (${filtered.length})` : `全部游戏 (${filtered.length})`;
   cabinetGridEl.innerHTML = '';
 
   if (filtered.length === 0) {
@@ -349,7 +265,7 @@ function renderCatalog(): void {
     if (selectedGame?.slug === game.slug) {
       tile.classList.add('is-selected');
     }
-    // 1-click foolproof launch directly from any game capsule!
+
     tile.addEventListener('click', () => {
       selectHeroGame(game);
       handleGameLaunch(game);
@@ -387,12 +303,7 @@ function renderCatalog(): void {
     year.textContent = `${game.year}`;
 
     head.append(name, year);
-
-    const sub = document.createElement('p');
-    sub.className = 'cabinet-sub';
-    sub.textContent = `${game.publisher} · ${game.genre} · 最多 ${game.players} 人`;
-
-    info.append(head, sub);
+    info.append(head);
     tile.append(media, info);
     fragment.appendChild(tile);
   }
@@ -400,34 +311,12 @@ function renderCatalog(): void {
   cabinetGridEl.appendChild(fragment);
 }
 
-function openCloudRetroRoom(game: ArcadeGame): void {
-  if (!config.cloudRetroUrl) {
-    showToast('当前尚未配置云端房间地址，请先在右上角「设置」中填写');
-    openSettingsModal();
-    return;
-  }
-  recordRecentGame(game.slug);
-  const targetUrl = `${config.cloudRetroUrl}/?game=${encodeURIComponent(game.cloudretroId || game.slug)}`;
-  window.open(targetUrl, '_blank', 'noopener,noreferrer');
-}
-
 function handleGameLaunch(game: ArcadeGame): void {
-  if (playMode === 'cloudretro') {
-    openCloudRetroRoom(game);
-    return;
-  }
-
-  if (playMode === 'netplay' && !config.netplayServerUrl) {
-    showToast('当前未配置好友联机地址，请先在「设置」中填写或切换「直接开玩」');
-    openSettingsModal();
-    return;
-  }
-
   const romUrl = resolveRomUrl(config, game.rom);
   const biosUrl = resolveBiosUrl(config, game.bios);
 
   if (!romUrl) {
-    openQuickRomModal(game);
+    showToast('该游戏资源尚未配置，请稍后再试');
     return;
   }
 
@@ -440,8 +329,8 @@ function handleGameLaunch(game: ArcadeGame): void {
     core: game.core,
     romUrl,
     biosUrl: biosUrl || undefined,
-    dataPath: playMode === 'netplay' ? config.emulatorJsNetplayDataUrl : config.emulatorJsDataUrl,
-    mode: playMode,
+    dataPath: config.emulatorJsDataUrl,
+    mode: 'local',
     netplayServerUrl: config.netplayServerUrl,
     iceServers: config.iceServers,
     crt: crtCheckboxEl.checked,
@@ -449,45 +338,6 @@ function handleGameLaunch(game: ArcadeGame): void {
     controlMode,
     touchPadStyle,
   });
-}
-
-function openQuickRomModal(game: ArcadeGame): void {
-  quickTargetGame = game;
-  quickRomFile = null;
-  quickBiosFile = null;
-  quickRomFileEl.value = '';
-  quickBiosFileEl.value = '';
-
-  quickRomTitleEl.textContent = `启动 ${game.title}`;
-  quickRomDescEl.textContent = game.bios
-    ? `未配置云端资源地址。直接选择本地的 ${game.rom} 与 ${game.bios} 即可开玩，文件仅在本地运行。`
-    : `未配置云端资源地址。直接选择本地的 ${game.rom} 即可开玩，文件仅在本地运行。`;
-
-  quickRomFileLabelEl.textContent = `选择游戏 ROM（${game.rom}）`;
-  quickRomFileNameEl.textContent = '未选择文件';
-
-  if (game.bios) {
-    quickBiosWrapEl.hidden = false;
-    quickBiosFileLabelEl.textContent = `选择基板 BIOS（${game.bios}）`;
-    quickBiosFileNameEl.textContent = '未选择文件';
-  } else {
-    quickBiosWrapEl.hidden = true;
-  }
-
-  quickRomModalEl.hidden = false;
-}
-
-function closeQuickRomModal(): void {
-  quickRomModalEl.hidden = true;
-  quickTargetGame = null;
-}
-
-function openLocalRomModal(): void {
-  localRomModalEl.hidden = false;
-}
-
-function closeLocalRomModal(): void {
-  localRomModalEl.hidden = true;
 }
 
 function pushKeyMapToPlayer(): void {
@@ -539,8 +389,8 @@ function renderKeymapModal(): void {
 
   const modeLabel = controlMode === 'mobile' ? '手机触屏模式' : '电脑键盘模式';
   controlModeNoteEl.textContent = controlModeRemembered
-    ? `当前为${modeLabel}（已记住偏好，随时可切并立即生效）`
-    : `已自动识别为${modeLabel}并记住（可随时手动切换）`;
+    ? `当前为${modeLabel}（已记住偏好，随时可切）`
+    : `已自动识别为${modeLabel}并记住`;
 
   const isMobile = controlMode === 'mobile';
   pcKeymapPanelEl.hidden = isMobile;
@@ -634,8 +484,7 @@ function openPlayerOverlay(payload: PlayerLaunchPayload): void {
 
   pendingLaunch = payload;
   playerOverlayEl.classList.toggle('is-mobile-mode', payload.controlMode === 'mobile');
-  playerGameTitleEl.textContent =
-    payload.mode === 'netplay' ? `${payload.gameName} · 好友联机` : payload.gameName;
+  playerGameTitleEl.textContent = payload.gameName;
   syncControlsHint();
   crtCheckboxEl.checked = payload.crt;
 
@@ -668,20 +517,6 @@ function closePlayerOverlay(): void {
   pendingLaunch = null;
   playerOverlayEl.hidden = true;
   document.body.style.overflow = '';
-}
-
-function openSettingsModal(): void {
-  cfgRomBaseEl.value = config.romBaseUrl;
-  cfgBiosBaseEl.value = config.biosBaseUrl;
-  cfgCoverBaseEl.value = config.coverBaseUrl;
-  cfgCloudRetroEl.value = config.cloudRetroUrl;
-  cfgNetplayEl.value = config.netplayServerUrl;
-  cfgIceEl.value = JSON.stringify(config.iceServers, null, 2);
-  settingsModalEl.hidden = false;
-}
-
-function closeSettingsModal(): void {
-  settingsModalEl.hidden = true;
 }
 
 function bindEvents(): void {
@@ -753,16 +588,8 @@ function bindEvents(): void {
       return;
     }
 
-    if (event.key === 'Escape') {
-      if (!keymapModalEl.hidden) {
-        closeKeymapModal();
-      } else if (!localRomModalEl.hidden) {
-        closeLocalRomModal();
-      } else if (!settingsModalEl.hidden) {
-        closeSettingsModal();
-      } else if (!quickRomModalEl.hidden) {
-        closeQuickRomModal();
-      }
+    if (event.key === 'Escape' && !keymapModalEl.hidden) {
+      closeKeymapModal();
     }
   });
 
@@ -774,15 +601,7 @@ function bindEvents(): void {
     }
   });
 
-  // Play mode switcher
-  modeSegmentedEl.addEventListener('click', (event: MouseEvent) => {
-    const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-mode]');
-    if (!btn) return;
-    playMode = (btn.dataset.mode as PlayMode) || 'local';
-    syncModeUI();
-  });
-
-  // Shelf filter tabs
+  // Shelf filter tabs (全部 / 格斗 / 闯关)
   platformTabsEl.addEventListener('click', (event: MouseEvent) => {
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');
     if (!btn) return;
@@ -795,141 +614,15 @@ function bindEvents(): void {
     renderCatalog();
   });
 
-  // Search inputs
+  // Single unified search filters both sidebar & grid
   searchInputEl.addEventListener('input', () => {
     searchTerm = searchInputEl.value;
+    renderSidebar();
     renderCatalog();
   });
 
-  sidebarSearchEl.addEventListener('input', () => {
-    sidebarSearchTerm = sidebarSearchEl.value;
-    renderSidebar();
-  });
-
-  // Top nav modal triggers
-  openLocalModalBtn.addEventListener('click', openLocalRomModal);
-  closeLocalModalBtn.addEventListener('click', closeLocalRomModal);
-  localRomModalEl.addEventListener('click', (event: MouseEvent) => {
-    if (event.target === localRomModalEl) closeLocalRomModal();
-  });
+  // Keymap Modal triggers
   openKeymapTopBtn.addEventListener('click', openKeymapModal);
-
-  // Local drag-and-drop ROM runner
-  localRomInputEl.addEventListener('change', () => {
-    localRomFile = localRomInputEl.files?.[0] || null;
-    localRomNameEl.textContent = localRomFile ? localRomFile.name : '点击选择或拖拽 .zip 文件到这里';
-  });
-
-  localBiosInputEl.addEventListener('change', () => {
-    localBiosFile = localBiosInputEl.files?.[0] || null;
-    localBiosNameEl.textContent = localBiosFile ? localBiosFile.name : '可选 neogeo.zip 或 pgm.zip';
-  });
-
-  dropPanelEl.addEventListener('dragover', (event: DragEvent) => {
-    event.preventDefault();
-    dropPanelEl.classList.add('is-dragover');
-  });
-
-  dropPanelEl.addEventListener('dragleave', () => {
-    dropPanelEl.classList.remove('is-dragover');
-  });
-
-  dropPanelEl.addEventListener('drop', (event: DragEvent) => {
-    event.preventDefault();
-    dropPanelEl.classList.remove('is-dragover');
-    const files = Array.from(event.dataTransfer?.files || []);
-    for (const file of files) {
-      const lower = file.name.toLowerCase();
-      if (lower === 'neogeo.zip' || lower === 'pgm.zip') {
-        localBiosFile = file;
-        localBiosNameEl.textContent = file.name;
-      } else if (lower.endsWith('.zip') || lower.endsWith('.7z') || lower.endsWith('.rom')) {
-        localRomFile = file;
-        localRomNameEl.textContent = file.name;
-      }
-    }
-    if (files.length > 0) {
-      showToast('已识别拖入的文件，点击「立即开玩」即可启动');
-    }
-  });
-
-  launchLocalBtn.addEventListener('click', () => {
-    if (!localRomFile) {
-      showToast('请先选择一个游戏 ROM 压缩包（例如 kof97.zip 或 dino.zip）');
-      return;
-    }
-    const cleanName = localRomFile.name.replace(/\.[^.]+$/, '');
-    closeLocalRomModal();
-    openPlayerOverlay({
-      type: 'SNK_LAUNCH',
-      gameId: 9001,
-      gameName: cleanName,
-      core: localCoreSelectEl.value || 'arcade',
-      romFile: localRomFile,
-      biosFile: localBiosFile || undefined,
-      dataPath: config.emulatorJsDataUrl,
-      mode: 'local',
-      netplayServerUrl: '',
-      iceServers: config.iceServers,
-      crt: config.defaultCrt,
-      keymap: { ...keymap },
-      controlMode,
-      touchPadStyle,
-    });
-  });
-
-  // Quick local ROM modal
-  quickRomFileEl.addEventListener('change', () => {
-    quickRomFile = quickRomFileEl.files?.[0] || null;
-    quickRomFileNameEl.textContent = quickRomFile ? quickRomFile.name : '未选择文件';
-  });
-
-  quickBiosFileEl.addEventListener('change', () => {
-    quickBiosFile = quickBiosFileEl.files?.[0] || null;
-    quickBiosFileNameEl.textContent = quickBiosFile ? quickBiosFile.name : '未选择文件';
-  });
-
-  closeQuickRomBtn.addEventListener('click', closeQuickRomModal);
-  quickGoSettingsBtn.addEventListener('click', () => {
-    closeQuickRomModal();
-    openSettingsModal();
-  });
-
-  quickLaunchBtn.addEventListener('click', () => {
-    if (!quickTargetGame) return;
-    if (!quickRomFile) {
-      showToast(`请先选择 ${quickTargetGame.rom}`);
-      return;
-    }
-    if (quickTargetGame.bios && !quickBiosFile) {
-      showToast(`该游戏需要同时选择 ${quickTargetGame.bios}`);
-      return;
-    }
-    const target = quickTargetGame;
-    const rom = quickRomFile;
-    const bios = quickBiosFile || undefined;
-    closeQuickRomModal();
-    recordRecentGame(target.slug);
-
-    openPlayerOverlay({
-      type: 'SNK_LAUNCH',
-      gameId: target.id,
-      gameName: target.title,
-      core: target.core,
-      romFile: rom,
-      biosFile: bios,
-      dataPath: playMode === 'netplay' ? config.emulatorJsNetplayDataUrl : config.emulatorJsDataUrl,
-      mode: playMode === 'netplay' ? 'netplay' : 'local',
-      netplayServerUrl: config.netplayServerUrl,
-      iceServers: config.iceServers,
-      crt: config.defaultCrt,
-      keymap: { ...keymap },
-      controlMode,
-      touchPadStyle,
-    });
-  });
-
-  // Player bar & Keymap Modal actions
   playerKeymapBtn.addEventListener('click', openKeymapModal);
   closeKeymapBtn.addEventListener('click', closeKeymapModal);
   doneKeymapBtn.addEventListener('click', closeKeymapModal);
@@ -981,74 +674,11 @@ function bindEvents(): void {
 
   playerFullscreenBtn.addEventListener('click', togglePlayerFullscreen);
   playerCloseBtn.addEventListener('click', closePlayerOverlay);
-
-  // Settings modal actions
-  openSettingsBtn.addEventListener('click', openSettingsModal);
-  noticeOpenSettingsBtn.addEventListener('click', openSettingsModal);
-  closeSettingsBtn.addEventListener('click', closeSettingsModal);
-  settingsModalEl.addEventListener('click', (event: MouseEvent) => {
-    if (event.target === settingsModalEl) closeSettingsModal();
-  });
-
-  resetSettingsBtn.addEventListener('click', async () => {
-    clearLocalConfig();
-    config = await loadRuntimeConfig();
-    updateStatusIndicators();
-    renderCatalog();
-    closeSettingsModal();
-    showToast('已恢复默认资源与联机配置');
-  });
-
-  exportConfigBtn.addEventListener('click', async () => {
-    try {
-      const parsedIce = JSON.parse(cfgIceEl.value || '[]') as IceServerConfig[];
-      const exported = normalizeConfig({
-        ...config,
-        romBaseUrl: cfgRomBaseEl.value,
-        biosBaseUrl: cfgBiosBaseEl.value,
-        coverBaseUrl: cfgCoverBaseEl.value,
-        cloudRetroUrl: cfgCloudRetroEl.value,
-        netplayServerUrl: cfgNetplayEl.value,
-        iceServers: parsedIce,
-      });
-      await navigator.clipboard.writeText(JSON.stringify(exported, null, 2));
-      showToast('已复制配置 JSON');
-    } catch {
-      showToast('ICE 配置 JSON 格式有误，请检查');
-    }
-  });
-
-  settingsFormEl.addEventListener('submit', (event: SubmitEvent) => {
-    event.preventDefault();
-    let parsedIce: IceServerConfig[];
-    try {
-      parsedIce = JSON.parse(cfgIceEl.value || '[]') as IceServerConfig[];
-      if (!Array.isArray(parsedIce)) throw new Error('not array');
-    } catch {
-      showToast('ICE 服务器配置必须是合法 JSON 数组');
-      return;
-    }
-
-    config = normalizeConfig({
-      ...config,
-      romBaseUrl: cfgRomBaseEl.value,
-      biosBaseUrl: cfgBiosBaseEl.value,
-      coverBaseUrl: cfgCoverBaseEl.value,
-      cloudRetroUrl: cfgCloudRetroEl.value,
-      netplayServerUrl: cfgNetplayEl.value,
-      iceServers: parsedIce,
-    });
-    saveLocalConfig(config);
-    updateStatusIndicators();
-    renderCatalog();
-    closeSettingsModal();
-    showToast('配置已保存到当前浏览器');
-  });
 }
 
 async function init(): Promise<void> {
   config = await loadRuntimeConfig();
-  playMode = config.defaultMode || 'local';
+  siteTitleEl.textContent = config.siteName.replace(/\s*街机厅$/, '') || 'NEO·HALL';
   crtCheckboxEl.checked = config.defaultCrt;
 
   try {
@@ -1057,11 +687,10 @@ async function init(): Promise<void> {
       games = (await res.json()) as ArcadeGame[];
     }
   } catch {
-    showToast('无法加载游戏库列表 games.json');
+    showToast('无法加载游戏列表');
   }
 
   bindEvents();
-  syncModeUI();
   syncControlsHint();
 
   const initialHero =
