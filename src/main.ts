@@ -78,7 +78,6 @@ let activeCloudGameSlug = '';
 let activeCloudSeat = 0;
 let activeCloudIsHost = false;
 let toastTimer: number | undefined;
-let actionOpenSlug: string | null = null;
 let activeBackdropSlot: 'a' | 'b' = 'a';
 let activeBackdropValue = '';
 let backdropRequestSeq = 0;
@@ -244,12 +243,9 @@ function setFullPageBackdrop(game: ArcadeGame): void {
   }
 }
 
-function selectHeroGame(game: ArcadeGame, options: { revealCardAction?: boolean; keepRoom?: boolean } = {}): void {
+function selectHeroGame(game: ArcadeGame, options: { keepRoom?: boolean } = {}): void {
   const switchedGame = selectedGame?.slug !== game.slug;
   selectedGame = game;
-  if (options.revealCardAction) {
-    actionOpenSlug = game.slug;
-  }
 
   heroTitleEl.textContent = game.title;
   heroMetaEl.textContent = `${game.year} · ${game.genre}`;
@@ -263,9 +259,7 @@ function selectHeroGame(game: ArcadeGame, options: { revealCardAction?: boolean;
   });
   cabinetGridEl.querySelectorAll<HTMLElement>('.cabinet-tile').forEach((tile) => {
     const isSel = tile.dataset.slug === game.slug;
-    const isOpen = actionOpenSlug !== null && tile.dataset.slug === actionOpenSlug;
     tile.classList.toggle('is-selected', isSel);
-    tile.classList.toggle('is-action-open', isOpen);
     tile.setAttribute('aria-pressed', String(isSel));
   });
 
@@ -376,7 +370,7 @@ async function handleCreateLobbyRoom(game: ArcadeGame, scrollToHero = false): Pr
   if (activeLobbyRoom) {
     await leaveActiveLobbyRoom(true);
   }
-  selectHeroGame(game, { revealCardAction: true, keepRoom: true });
+  selectHeroGame(game, { keepRoom: true });
   if (scrollToHero) {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -718,7 +712,7 @@ function buildSidebarItem(game: ArcadeGame): HTMLLIElement {
   btn.appendChild(name);
 
   btn.addEventListener('click', () => {
-    selectHeroGame(game, { revealCardAction: true });
+    selectHeroGame(game);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
   btn.addEventListener('dblclick', () => {
@@ -796,28 +790,29 @@ function renderCatalog(): void {
     tile.className = 'cabinet-tile';
     tile.tabIndex = 0;
     tile.setAttribute('role', 'button');
-    tile.setAttribute('aria-label', `预览 ${game.title}`);
+    tile.setAttribute('aria-label', `选择 ${game.title}`);
     tile.dataset.slug = game.slug;
 
     const isSel = selectedGame?.slug === game.slug;
-    const isOpen = actionOpenSlug !== null && actionOpenSlug === game.slug;
     if (isSel) {
       tile.classList.add('is-selected');
     }
-    if (isOpen) {
-      tile.classList.add('is-action-open');
-    }
     tile.setAttribute('aria-pressed', String(isSel));
 
-    tile.addEventListener('click', () => {
-      selectHeroGame(game, { revealCardAction: true });
-    });
+    const handleCardSelect = (): void => {
+      selectHeroGame(game);
+      if (window.scrollY > 180) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
+
+    tile.addEventListener('click', handleCardSelect);
 
     tile.addEventListener('keydown', (event: KeyboardEvent) => {
       if (event.target !== tile) return;
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        selectHeroGame(game, { revealCardAction: true });
+        handleCardSelect();
       }
     });
 
@@ -837,31 +832,6 @@ function renderCatalog(): void {
     } else {
       media.innerHTML = buildMarqueeSvg(game);
     }
-
-    const actionOverlay = document.createElement('div');
-    actionOverlay.className = 'card-action-overlay';
-
-    const enterBtn = document.createElement('button');
-    enterBtn.type = 'button';
-    enterBtn.className = 'card-enter-btn';
-    enterBtn.innerHTML = '<span class="play-triangle" aria-hidden="true">▶</span><span>单人开始</span>';
-    enterBtn.addEventListener('click', (event: MouseEvent) => {
-      event.stopPropagation();
-      selectHeroGame(game, { revealCardAction: true });
-      handleGameLaunch(game);
-    });
-
-    const createBtn = document.createElement('button');
-    createBtn.type = 'button';
-    createBtn.className = 'card-coop-btn';
-    createBtn.textContent = '创建房间';
-    createBtn.addEventListener('click', (event: MouseEvent) => {
-      event.stopPropagation();
-      void handleCreateLobbyRoom(game, true);
-    });
-
-    actionOverlay.append(enterBtn, createBtn);
-    media.appendChild(actionOverlay);
 
     const info = document.createElement('div');
     info.className = 'cabinet-info';
@@ -1527,7 +1497,7 @@ async function handleInviteJoinLink(roomId: string): Promise<void> {
 
   const targetGame = games.find((g) => g.slug === res.room!.gameSlug);
   if (targetGame) {
-    selectHeroGame(targetGame, { revealCardAction: true, keepRoom: true });
+    selectHeroGame(targetGame, { keepRoom: true });
   }
 
   if (res.room.hasPassword) {
