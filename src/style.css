@@ -17,8 +17,8 @@
   --accent-gold: #f5b700;
   --accent-danger: #c93b3b;
 
-  --font-display: 'Chakra Petch', 'Noto Sans SC', system-ui, sans-serif;
-  --font-body: 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+  --font-display: 'DIN Alternate', 'Bahnschrift', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --font-body: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, -apple-system, sans-serif;
 
   /* Strict 3-size body scale */
   --text-lg: 1.125rem;
@@ -813,9 +813,9 @@ textarea {
   padding: 0;
   border: 1px solid rgba(158, 179, 200, 0.14);
   border-radius: var(--radius-md);
-  background: rgba(20, 31, 45, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(18, 28, 41, 0.88);
+  content-visibility: auto;
+  contain-intrinsic-size: 260px;
   overflow: hidden;
   cursor: pointer;
   color: inherit;
@@ -962,15 +962,6 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-}
-
-.crt-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  cursor: pointer;
 }
 
 .bar-btn {

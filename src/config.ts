@@ -17,7 +17,7 @@ export const DEFAULT_CONFIG: RuntimeConfig = {
     { urls: 'stun:stun.cloudflare.com:3478' },
   ],
   defaultMode: 'local',
-  defaultCrt: true,
+  defaultCrt: false,
 };
 
 function normalizeBaseUrl(value: string): string {
@@ -102,4 +102,15 @@ export function resolveCoverUrl(config: RuntimeConfig, coverPath: string): strin
   }
   if (!config.coverBaseUrl) return '';
   return `${config.coverBaseUrl}/${coverPath.replace(/^\/+/, '')}`;
+}
+
+export function resolveThumbUrl(config: RuntimeConfig, coverPath: string): string {
+  if (!coverPath) return '';
+  if (coverPath.startsWith('/covers/official/')) {
+    const filename = coverPath.slice('/covers/official/'.length);
+    if (filename) {
+      return `/covers/thumb/${filename}`;
+    }
+  }
+  return resolveCoverUrl(config, coverPath);
 }

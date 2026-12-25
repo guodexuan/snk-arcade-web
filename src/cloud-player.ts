@@ -35,7 +35,6 @@ const statusBarFillEl = document.getElementById('status-bar-fill') as HTMLElemen
 const statusDetailEl = document.getElementById('status-detail') as HTMLElement;
 const statusActionBtn = document.getElementById('status-action') as HTMLButtonElement;
 const audioResumePill = document.getElementById('audio-resume-pill') as HTMLButtonElement;
-const crtOverlayEl = document.getElementById('crt-overlay') as HTMLElement;
 const videoEl = document.getElementById('stream') as HTMLVideoElement;
 const netStatsPillEl = document.getElementById('net-stats-pill') as HTMLElement;
 const netStatsTextEl = document.getElementById('net-stats-text') as HTMLElement;
@@ -190,10 +189,6 @@ function revealLiveStream(): void {
   if (videoEl.muted) {
     audioResumePill.hidden = false;
   }
-}
-
-function setCrt(enabled: boolean): void {
-  crtOverlayEl.classList.toggle('active', enabled);
 }
 
 function applyControlModeLive(mode: ControlMode): void {
@@ -834,7 +829,6 @@ function bootCloudSession(payload: CloudLaunchPayload): void {
   currentPayload = payload;
   window.clearInterval(readyPingTimer);
 
-  setCrt(Boolean(payload.crt));
   if (payload.coverUrl) {
     statusBgEl.style.backgroundImage = `url("${payload.coverUrl}")`;
   }
@@ -909,7 +903,6 @@ window.addEventListener('beforeunload', cleanupConnection);
 
 type CloudPlayerMessage =
   | CloudLaunchPayload
-  | { type: 'SNK_CRT'; enabled: boolean }
   | { type: 'SNK_KEYMAP'; keymap: ArcadeKeyMap }
   | { type: 'SNK_CONTROL_MODE'; controlMode: ControlMode }
   | { type: 'SNK_TOUCH_PAD'; touchPadStyle: TouchPadStyle }
@@ -923,8 +916,6 @@ window.addEventListener('message', (event: MessageEvent) => {
 
   if (data.type === 'SNK_CLOUD_LAUNCH') {
     bootCloudSession(data);
-  } else if (data.type === 'SNK_CRT') {
-    setCrt(Boolean(data.enabled));
   } else if (data.type === 'SNK_KEYMAP') {
     activeKeyMap = normalizeKeyMap(data.keymap);
   } else if (data.type === 'SNK_CONTROL_MODE') {

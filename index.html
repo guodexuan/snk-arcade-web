@@ -9,12 +9,9 @@
       name="description"
       content="经典街机网页游戏库，收录拳皇、合金弹头、侍魂、恐龙快打、三国战纪等经典作品，点开即玩。"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preconnect" href="https://snk-roms.ryin.vip" crossorigin />
+    <link rel="preconnect" href="https://cdn.emulatorjs.org" crossorigin />
+    <link rel="preload" href="/games.json" as="fetch" crossorigin />
   </head>
   <body>
     <!-- Full-Viewport Dynamic Selected Game Backdrop -->
@@ -176,10 +173,6 @@
             <button type="button" class="bar-btn bar-btn-invite" id="cloud-invite-btn">复制邀请链接</button>
           </div>
           <button type="button" class="bar-btn" id="player-keymap-btn">按键设置</button>
-          <label class="crt-toggle">
-            <input type="checkbox" id="crt-checkbox" checked />
-            <span>CRT 扫描线</span>
-          </label>
           <button type="button" class="bar-btn" id="player-fullscreen-btn">全屏</button>
           <button type="button" class="bar-btn bar-btn-danger" id="player-close-btn">退出游戏</button>
         </div>

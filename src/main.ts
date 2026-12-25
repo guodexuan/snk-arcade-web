@@ -4,6 +4,7 @@ import {
   resolveBiosUrl,
   resolveCoverUrl,
   resolveRomUrl,
+  resolveThumbUrl,
 } from './config';
 import {
   KEYMAP_GROUPS,
@@ -138,7 +139,6 @@ const cloudRoomControlsEl = document.getElementById('cloud-room-controls') as HT
 const cloudSeatBtn = document.getElementById('cloud-seat-btn') as HTMLButtonElement;
 const cloudInviteBtn = document.getElementById('cloud-invite-btn') as HTMLButtonElement;
 const playerKeymapBtn = document.getElementById('player-keymap-btn') as HTMLButtonElement;
-const crtCheckboxEl = document.getElementById('crt-checkbox') as HTMLInputElement;
 const playerFullscreenBtn = document.getElementById('player-fullscreen-btn') as HTMLButtonElement;
 const playerCloseBtn = document.getElementById('player-close-btn') as HTMLButtonElement;
 
@@ -277,6 +277,7 @@ function scheduleRoomPolling(): void {
   window.clearInterval(roomPollTimer);
   const intervalMs = activeLobbyRoom ? 2000 : 4000;
   roomPollTimer = window.setInterval(() => {
+    if (document.hidden) return;
     if (activeLobbyRoom) {
       void pollActiveLobbyRoom();
     } else if (playerOverlayEl.hidden && selectedGame) {
@@ -696,12 +697,15 @@ function buildSidebarItem(game: ArcadeGame): HTMLLIElement {
     btn.classList.add('is-selected');
   }
 
-  const coverUrl = resolveCoverUrl(config, game.cover);
-  if (coverUrl) {
+  const thumbUrl = resolveThumbUrl(config, game.cover);
+  if (thumbUrl) {
     const img = document.createElement('img');
     img.className = 'sidebar-thumb';
-    img.src = coverUrl;
+    img.src = thumbUrl;
     img.alt = '';
+    img.width = 40;
+    img.height = 22;
+    img.decoding = 'async';
     img.loading = 'lazy';
     btn.appendChild(img);
   }
@@ -785,7 +789,7 @@ function renderCatalog(): void {
   }
 
   const fragment = document.createDocumentFragment();
-  for (const game of filtered) {
+  filtered.forEach((game, idx) => {
     const tile = document.createElement('article');
     tile.className = 'cabinet-tile';
     tile.tabIndex = 0;
@@ -819,12 +823,13 @@ function renderCatalog(): void {
     const media = document.createElement('div');
     media.className = 'cabinet-media';
 
-    const coverUrl = resolveCoverUrl(config, game.cover);
-    if (coverUrl) {
+    const thumbUrl = resolveThumbUrl(config, game.cover);
+    if (thumbUrl) {
       const img = document.createElement('img');
-      img.src = coverUrl;
+      img.src = thumbUrl;
       img.alt = game.title;
-      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.loading = idx < 6 ? 'eager' : 'lazy';
       img.onerror = () => {
         media.innerHTML = buildMarqueeSvg(game);
       };
@@ -851,7 +856,7 @@ function renderCatalog(): void {
     info.appendChild(head);
     tile.append(media, info);
     fragment.appendChild(tile);
-  }
+  });
 
   cabinetGridEl.appendChild(fragment);
 }
@@ -880,7 +885,7 @@ function handleGameLaunch(game: ArcadeGame): void {
     mode: 'local',
     netplayServerUrl: config.netplayServerUrl,
     iceServers: config.iceServers,
-    crt: crtCheckboxEl.checked,
+    crt: false,
     keymap: { ...keymap },
     controlMode,
     touchPadStyle,
@@ -926,7 +931,7 @@ async function handleCloudLaunch(
     playerIndex: activeCloudSeat,
     cloudRetroUrl: config.cloudRetroUrl,
     iceServers: mergedIce,
-    crt: crtCheckboxEl.checked,
+    crt: false,
     keymap: { ...keymap },
     controlMode,
     touchPadStyle,
@@ -1129,13 +1134,12 @@ function openPlayerOverlay(payload: PlayerLaunchPayload): void {
   playerOverlayEl.classList.toggle('is-mobile-mode', payload.controlMode === 'mobile');
   playerGameTitleEl.textContent = payload.gameName;
   syncControlsHint();
-  crtCheckboxEl.checked = payload.crt;
 
   const iframe = document.createElement('iframe');
   iframe.className = 'player-iframe';
   iframe.src = '/player.html';
   iframe.title = `${payload.gameName} 街机播放器`;
-  iframe.allow = 'autoplay; fullscreen; gamepad';
+  iframe.allow = 'autoplay; fullscreen; gamepad; screen-wake-lock';
   iframe.addEventListener('load', () => {
     if (activeIframe === iframe && iframe.contentWindow && pendingLaunch) {
       iframe.contentWindow.postMessage(pendingLaunch, window.location.origin);
@@ -1157,13 +1161,12 @@ function openCloudOverlay(payload: CloudLaunchPayload): void {
   playerOverlayEl.classList.toggle('is-mobile-mode', payload.controlMode === 'mobile');
   playerGameTitleEl.textContent = `${payload.gameName} · 好友联机`;
   syncControlsHint();
-  crtCheckboxEl.checked = payload.crt;
 
   const iframe = document.createElement('iframe');
   iframe.className = 'player-iframe';
   iframe.src = '/cloud.html';
   iframe.title = `${payload.gameName} 好友联机`;
-  iframe.allow = 'autoplay; fullscreen; gamepad';
+  iframe.allow = 'autoplay; fullscreen; gamepad; screen-wake-lock';
   iframe.addEventListener('load', () => {
     if (activeIframe === iframe && iframe.contentWindow && pendingLaunch) {
       iframe.contentWindow.postMessage(pendingLaunch, window.location.origin);
@@ -1477,11 +1480,13 @@ function bindEvents(): void {
     showToast('已恢复默认键位（WSAD + UIJK）');
   });
 
-  crtCheckboxEl.addEventListener('change', () => {
-    activeIframe?.contentWindow?.postMessage(
-      { type: 'SNK_CRT', enabled: crtCheckboxEl.checked },
-      window.location.origin
-    );
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (activeLobbyRoom) {
+      void pollActiveLobbyRoom();
+    } else if (playerOverlayEl.hidden && selectedGame) {
+      void refreshSelectedGameRooms();
+    }
   });
 
   playerFullscreenBtn.addEventListener('click', togglePlayerFullscreen);
@@ -1514,7 +1519,6 @@ async function handleInviteJoinLink(roomId: string): Promise<void> {
 async function init(): Promise<void> {
   config = await loadRuntimeConfig();
   siteTitleEl.textContent = config.siteName.replace(/\s*街机厅$/, '') || 'NEO·HALL';
-  crtCheckboxEl.checked = config.defaultCrt;
 
   try {
     const res = await fetch('/games.json');

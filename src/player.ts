@@ -31,6 +31,7 @@ declare global {
     EJS_threads?: boolean;
     EJS_browserMode?: number | string;
     EJS_defaultControls?: Record<number, Record<number, { value: number; value2?: string }>>;
+    EJS_defaultOptions?: Record<string, string>;
     EJS_Buttons?: Record<string, boolean>;
     EJS_netplayServer?: string;
     EJS_netplayICEServers?: unknown[];
@@ -39,6 +40,7 @@ declare global {
     EJS_onLoadState?: () => void;
     EJS_emulator?: {
       controls?: Record<number, Record<number, { value?: number; value2?: string }>>;
+      enableShader?: (name: string) => void;
       gameManager?: {
         simulateInput?: (player: number, index: number, value: number) => void;
       };
@@ -95,7 +97,6 @@ const statusBarFillEl = document.getElementById('status-bar-fill') as HTMLElemen
 const statusDetailEl = document.getElementById('status-detail') as HTMLElement;
 const statusActionBtn = document.getElementById('status-action') as HTMLButtonElement;
 const audioResumePill = document.getElementById('audio-resume-pill') as HTMLButtonElement;
-const crtOverlayEl = document.getElementById('crt-overlay') as HTMLElement;
 
 // Pro Mobile Touch HUD elements
 const touchCoinBarEl = document.getElementById('touch-coin-bar') as HTMLElement;
@@ -197,8 +198,14 @@ function finishProgressAndReveal(): void {
   }, 160);
 }
 
-function setCrt(enabled: boolean): void {
-  crtOverlayEl.classList.toggle('active', enabled);
+const ARCADE_SMOOTH_SHADER = '2xScaleHQ.glslp';
+
+function applyArcadeShaderLive(): void {
+  try {
+    window.EJS_emulator?.enableShader?.(ARCADE_SMOOTH_SHADER);
+  } catch {
+    // Ignore if shader filesystem is not ready yet
+  }
 }
 
 function applyControlModeLive(mode: ControlMode): void {
@@ -699,7 +706,6 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   launched = true;
   window.clearInterval(readyPingTimer);
 
-  setCrt(Boolean(payload.crt));
   setStatusBackground(payload.coverUrl);
   statusTitleEl.textContent = payload.gameName;
   activeKeyMap = normalizeKeyMap(payload.keymap);
@@ -778,6 +784,9 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
   // our custom low-latency HUD owns mobile touch controls cleanly.
   window.EJS_browserMode = 2;
   window.EJS_defaultControls = toEjsDefaultControls(activeKeyMap);
+  window.EJS_defaultOptions = {
+    shader: ARCADE_SMOOTH_SHADER,
+  };
 
   window.EJS_Buttons = {
     playPause: true,
@@ -827,6 +836,7 @@ async function bootEmulator(payload: PlayerLaunchPayload): Promise<void> {
     gameStarted = true;
     document.body.dataset.gameStarted = 'true';
     touchCoinBarEl.classList.remove('is-hidden');
+    applyArcadeShaderLive();
     finishProgressAndReveal();
     applyKeyMapLive(activeKeyMap);
     applyControlModeLive(activeControlMode);
@@ -882,7 +892,6 @@ window.addEventListener('error', (event) => {
 
 type PlayerMessage =
   | PlayerLaunchPayload
-  | { type: 'SNK_CRT'; enabled: boolean }
   | { type: 'SNK_KEYMAP'; keymap: ArcadeKeyMap }
   | { type: 'SNK_CONTROL_MODE'; controlMode: ControlMode }
   | { type: 'SNK_TOUCH_PAD'; touchPadStyle: TouchPadStyle }
@@ -895,8 +904,6 @@ window.addEventListener('message', (event: MessageEvent) => {
 
   if (data.type === 'SNK_LAUNCH') {
     void bootEmulator(data);
-  } else if (data.type === 'SNK_CRT') {
-    setCrt(Boolean(data.enabled));
   } else if (data.type === 'SNK_KEYMAP') {
     applyKeyMapLive(data.keymap);
   } else if (data.type === 'SNK_CONTROL_MODE') {
