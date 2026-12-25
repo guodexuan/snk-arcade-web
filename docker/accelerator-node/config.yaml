@@ -1,0 +1,31 @@
+# 加速节点 CloudRetro 配置（FBNeo 街机优化）
+emulator:
+  libretro:
+    savePath: /usr/local/share/cloud-game/saves
+    cores:
+      paths:
+        libs: /usr/local/share/cloud-game/assets/cores
+      list:
+        mame:
+          lib: fbneo_libretro
+          folder: mame
+          roms: ["zip"]
+          scaleMethod: bilinear2
+
+encoder:
+  audio:
+    codec: opus
+    resampler: 2
+  video:
+    codec: vp8
+    threads: 0
+    keyframeInterval: 180
+    colorimetry: bt709,chroma-site=jpeg
+
+webrtc:
+  singlePort: 8443
+  iceServers:
+    - urls: stun:stun.cloudflare.com:3478
+    - urls: turn:snk-turn.ryin.vip:3478
+      username: snkarcade
+      credential: SnkTurn2026Ryin

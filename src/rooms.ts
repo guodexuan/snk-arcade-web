@@ -1,4 +1,4 @@
-import type { ArcadeRoom } from './types';
+import type { AcceleratorNode, ArcadeRoom } from './types';
 
 const CLIENT_ID_SESSION_KEY = 'snk-arcade-web:client-id:v1';
 
@@ -153,4 +153,67 @@ export function leaveRoomBeacon(roomId: string, clientId: string, hostToken?: st
       keepalive: true,
     }).catch(() => {});
   }
+}
+
+export async function fetchOnlineNodes(): Promise<AcceleratorNode[]> {
+  try {
+    const res = await fetch('/api/nodes', { cache: 'no-store' });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { nodes?: AcceleratorNode[] };
+    return Array.isArray(data.nodes) ? data.nodes : [];
+  } catch {
+    return [];
+  }
+}
+
+async function probeNodeRttMs(probeUrl: string): Promise<number> {
+  if (!probeUrl) return 9999;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 1400);
+  const start = performance.now();
+  try {
+    await fetch(probeUrl, {
+      method: 'GET',
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    return Math.round(performance.now() - start);
+  } catch {
+    return 9999;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+export async function pickFastestNode(
+  gameId: string,
+  preferredNodeId = ''
+): Promise<AcceleratorNode | null> {
+  const nodes = await fetchOnlineNodes();
+  if (nodes.length === 0) return null;
+
+  if (preferredNodeId) {
+    const pinned = nodes.find((n) => n.id === preferredNodeId);
+    if (pinned) return pinned;
+  }
+
+  const normGame = gameId.trim().toLowerCase().replace(/\.zip$/i, '');
+  const matching = nodes.filter((n) => {
+    if (n.activeRooms >= n.capacity) return false;
+    if (!Array.isArray(n.games) || n.games.length === 0) return true;
+    return n.games.some((g) => g.toLowerCase().replace(/\.zip$/i, '') === normGame);
+  });
+
+  const pool = matching.length > 0 ? matching : nodes;
+  if (pool.length === 1) return pool[0];
+
+  const scored = await Promise.all(
+    pool.map(async (node) => ({
+      node,
+      rtt: await probeNodeRttMs(node.probeUrl),
+    }))
+  );
+  scored.sort((a, b) => a.rtt - b.rtt);
+  return scored[0]?.node || pool[0];
 }

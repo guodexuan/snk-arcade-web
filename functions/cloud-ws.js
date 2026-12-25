@@ -1,26 +1,54 @@
+import {
+  DEFAULT_NODE_WS_URL,
+  NODE_ONLINE_TTL_MS,
+  normalizeHttpsUrl,
+  sanitizeNodeId,
+} from '../server/nodes-lib.js';
+
 /**
  * Cloudflare Pages Function: Same-origin WebSocket signaling bridge for CloudRetro.
  *
- * Only tiny JSON signaling packets (SDP/ICE/room creation) traverse this function;
- * all 60fps WebRTC video/audio and RetroPad inputs travel directly between the
- * players' browsers and the CloudRetro VPS / TURN server.
+ * Supports automatic routing to registered accelerator nodes via ?node=<nodeId>
+ * (verified against D1 `nodes` table so arbitrary SSRF URLs are never accepted).
+ * Only tiny JSON signaling packets traverse this function; all 60fps WebRTC media
+ * flows directly between players and the selected node.
  */
 export async function onRequest(context) {
-  const { request } = context;
+  const { request, env } = context;
   const upgradeHeader = request.headers.get('Upgrade');
   if (!upgradeHeader || upgradeHeader.toLowerCase() !== 'websocket') {
     return new Response('Expected WebSocket upgrade', { status: 426 });
   }
 
   const incomingUrl = new URL(request.url);
-  const upstreamUrl = new URL('https://snk-live.ryin.vip/ws');
+  const requestedNodeId = sanitizeNodeId(incomingUrl.searchParams.get('node'));
+
+  let targetWsBase = DEFAULT_NODE_WS_URL;
+  if (requestedNodeId && requestedNodeId !== 'default' && env.ROOMS_DB) {
+    try {
+      const row = await env.ROOMS_DB.prepare(
+        'SELECT ws_url FROM nodes WHERE id = ? AND last_seen >= ?'
+      )
+        .bind(requestedNodeId, Date.now() - NODE_ONLINE_TTL_MS)
+        .first();
+      const safeUrl = normalizeHttpsUrl(row?.ws_url, '/ws');
+      if (safeUrl) {
+        targetWsBase = safeUrl;
+      }
+    } catch {
+      // Fall back cleanly to default node on DB error
+    }
+  }
+
+  const upstreamUrl = new URL(targetWsBase);
   for (const [key, value] of incomingUrl.searchParams.entries()) {
+    if (key === 'node') continue;
     upstreamUrl.searchParams.set(key, value);
   }
 
   const headers = new Headers();
   headers.set('Upgrade', 'websocket');
-  headers.set('Origin', 'https://snk-live.ryin.vip');
+  headers.set('Origin', upstreamUrl.origin);
   const proto = request.headers.get('Sec-WebSocket-Protocol');
   if (proto) {
     headers.set('Sec-WebSocket-Protocol', proto);

@@ -86,6 +86,8 @@ export interface CloudLaunchPayload {
   cloudretroId: string;
   coverUrl?: string;
   roomId?: string;
+  nodeId?: string;
+  nodeName?: string;
   playerIndex: number;
   cloudRetroUrl: string;
   iceServers: IceServerConfig[];
@@ -93,6 +95,18 @@ export interface CloudLaunchPayload {
   keymap: ArcadeKeyMap;
   controlMode: ControlMode;
   touchPadStyle: TouchPadStyle;
+}
+
+export interface AcceleratorNode {
+  id: string;
+  name: string;
+  region: string;
+  probeUrl: string;
+  iceServers: IceServerConfig[];
+  games: string[];
+  capacity: number;
+  activeRooms: number;
+  lastSeen: number;
 }
 
 export interface RoomMember {

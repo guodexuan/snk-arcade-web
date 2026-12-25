@@ -510,6 +510,57 @@
         display: none;
       }
 
+      /* Unobtrusive live RTT + FPS micro telemetry pill */
+      #net-stats-pill {
+        position: fixed;
+        top: 10px;
+        right: 12px;
+        z-index: 38;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(158, 179, 200, 0.22);
+        background: rgba(11, 17, 26, 0.62);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: rgba(243, 246, 250, 0.88);
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.01em;
+        pointer-events: none;
+        user-select: none;
+        opacity: 0.78;
+      }
+
+      body[data-control-mode='mobile'] #net-stats-pill {
+        top: max(10px, env(safe-area-inset-top));
+        right: auto;
+        left: max(12px, env(safe-area-inset-left));
+      }
+
+      #net-stats-pill[hidden] {
+        display: none;
+      }
+
+      .net-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #4ade80;
+        flex-shrink: 0;
+      }
+
+      #net-stats-pill.is-warn .net-dot {
+        background: #facc15;
+      }
+
+      #net-stats-pill.is-bad .net-dot {
+        background: #f87171;
+      }
+
       .crt-overlay {
         pointer-events: none;
         position: fixed;
@@ -557,6 +608,10 @@
       </div>
 
       <video id="stream" autoplay playsinline muted></video>
+      <div id="net-stats-pill" hidden aria-live="off">
+        <span class="net-dot" aria-hidden="true"></span>
+        <span id="net-stats-text">--ms · --fps</span>
+      </div>
     </div>
 
     <!-- Custom Zero-Latency Full-Screen Translucent Mobile Touch HUD -->

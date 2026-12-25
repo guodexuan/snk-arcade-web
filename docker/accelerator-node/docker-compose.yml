@@ -1,0 +1,94 @@
+# NEO·HALL 街机加速节点（Docker Compose 一键部署）
+#
+# 包含 3 个轻量服务：
+#   1. cloudretro — 原生 FBNeo + WebRTC 60fps 推流（UDP 8443）
+#   2. xvfb       — 无头虚拟显示（供 cloudretro 使用）
+#   3. node-agent — 携带 NODE_TOKEN 每 20 秒自动心跳注册到主站 https://snk.ryin.vip
+#                   并自动扫描 ./roms/mame/*.zip，主站玩家会自动测速选最近节点
+#
+# 可选：若节点所在地区运营商 NAT 严格，可启用内置 coturn profile：
+#   docker compose --profile turn up -d
+
+services:
+  cloudretro:
+    build:
+      context: https://github.com/giongto35/cloud-game.git#master
+    image: snk-arcade-cloudretro:latest
+    container_name: snk-node-cloudretro
+    restart: unless-stopped
+    depends_on:
+      - xvfb
+    environment:
+      - DISPLAY=:99
+      - MESA_GL_VERSION_OVERRIDE=4.5
+      - CLOUD_GAME_WEBRTC_SINGLEPORT=8443
+      - CLOUD_GAME_WEBRTC_ICEIPMAP=${NODE_PUBLIC_IP:?请在 .env 填写服务器公网 IP}
+      - CLOUD_GAME_ENCODER_VIDEO_CODEC=vp8
+    ports:
+      - "127.0.0.1:${CLOUDRETRO_HTTP_PORT:-18920}:8000"
+      - "8443:8443/udp"
+    command: >
+      bash -c "./coordinator & while [ ! -S /tmp/.X11-unix/X99 ]; do sleep 0.1; done; ./worker -w-conf /etc/cloud-game/config.yaml"
+    volumes:
+      - ./config.yaml:/etc/cloud-game/config.yaml:ro
+      - ./cores:/usr/local/share/cloud-game/assets/cores
+      - ./roms:/usr/local/share/cloud-game/assets/games
+      - ./saves:/usr/local/share/cloud-game/saves
+      - x11:/tmp/.X11-unix
+
+  xvfb:
+    image: kcollins/xvfb:latest
+    container_name: snk-node-xvfb
+    restart: unless-stopped
+    entrypoint: ["sh", "-c"]
+    command:
+      - "rm -f /tmp/.X99-lock /tmp/.X11-unix/X99 && exec Xvfb :99 -screen 0 320x240x16"
+    volumes:
+      - x11:/tmp/.X11-unix
+
+  node-agent:
+    image: alpine:3.21
+    container_name: snk-node-agent
+    restart: unless-stopped
+    depends_on:
+      - cloudretro
+    environment:
+      - API_BASE_URL=${API_BASE_URL:-https://snk.ryin.vip}
+      - NODE_TOKEN=${NODE_TOKEN:?请在 .env 填写主站 NODE_TOKEN}
+      - NODE_ID=${NODE_ID:?请在 .env 填写唯一节点 ID，例如 hk-cn2-01}
+      - NODE_NAME=${NODE_NAME:-加速节点}
+      - NODE_REGION=${NODE_REGION:-AUTO}
+      - NODE_WS_URL=${NODE_WS_URL:?请在 .env 填写节点 HTTPS WebSocket 地址，例如 https://hk.ryin.vip/ws}
+      - NODE_PROBE_URL=${NODE_PROBE_URL:-}
+      - NODE_CAPACITY=${NODE_CAPACITY:-8}
+      - TURN_URL=${TURN_URL:-}
+      - TURN_USER=${TURN_USER:-}
+      - TURN_PASS=${TURN_PASS:-}
+      - HEARTBEAT_INTERVAL=${HEARTBEAT_INTERVAL:-20}
+    volumes:
+      - ./roms:/roms:ro
+      - ./node-agent.sh:/usr/local/bin/node-agent.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/node-agent.sh"]
+
+  coturn:
+    image: coturn/coturn:latest
+    container_name: snk-node-coturn
+    profiles: ["turn"]
+    restart: unless-stopped
+    network_mode: host
+    command:
+      - "-n"
+      - "--log-file=stdout"
+      - "--lt-cred-mech"
+      - "--fingerprint"
+      - "--no-multicast-peers"
+      - "--no-cli"
+      - "--realm=${TURN_REALM:-turn.ryin.vip}"
+      - "--listening-port=3478"
+      - "--min-port=49152"
+      - "--max-port=49300"
+      - "--external-ip=${NODE_PUBLIC_IP}"
+      - "--user=${TURN_USER:-snkarcade}:${TURN_PASS:-change_me}"
+
+volumes:
+  x11:

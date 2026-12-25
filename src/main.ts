@@ -27,6 +27,7 @@ import {
   leaveRoom,
   leaveRoomBeacon,
   listRooms,
+  pickFastestNode,
   updateRoom,
 } from './rooms';
 import type {
@@ -335,7 +336,12 @@ async function pollActiveLobbyRoom(): Promise<void> {
     const game = games.find((g) => g.slug === res.room!.gameSlug) || selectedGame;
     if (game) {
       showToast('房主已开局，正在自动进入联机游戏...');
-      handleCloudLaunch(game, res.room.cloudRoomId, activeLobbySeat >= 0 ? activeLobbySeat : 1);
+      void handleCloudLaunch(
+        game,
+        res.room.cloudRoomId,
+        activeLobbySeat >= 0 ? activeLobbySeat : 1,
+        res.room.nodeId || ''
+      );
     }
   }
 }
@@ -432,7 +438,7 @@ async function handleJoinLobbyRoom(room: ArcadeRoom, password = ''): Promise<voi
     const game = games.find((g) => g.slug === res.room!.gameSlug) || selectedGame;
     if (game) {
       roomAutoLaunchedCloudId = res.room.cloudRoomId;
-      handleCloudLaunch(game, res.room.cloudRoomId, activeLobbySeat);
+      void handleCloudLaunch(game, res.room.cloudRoomId, activeLobbySeat, res.room.nodeId || '');
       return;
     }
   }
@@ -473,8 +479,8 @@ async function handleStartActiveRoom(): Promise<void> {
     return;
   }
 
-  // 2P+ multiplayer launch via CloudRetro
-  handleCloudLaunch(game, '', 0);
+  // 2P+ multiplayer launch via CloudRetro (auto-picks lowest-latency accelerator node)
+  await handleCloudLaunch(game, '', 0);
 }
 
 function copyLobbyInviteLink(): void {
@@ -911,7 +917,12 @@ function handleGameLaunch(game: ArcadeGame): void {
   });
 }
 
-function handleCloudLaunch(game: ArcadeGame, roomId = '', playerIndex = 0): void {
+async function handleCloudLaunch(
+  game: ArcadeGame,
+  roomId = '',
+  playerIndex = 0,
+  preferredNodeId = ''
+): Promise<void> {
   if (!config.cloudRetroUrl) {
     showToast('好友联机即将开放，敬请期待');
     return;
@@ -923,6 +934,14 @@ function handleCloudLaunch(game: ArcadeGame, roomId = '', playerIndex = 0): void
   activeCloudRoomId = roomId;
   activeCloudSeat = Math.max(0, Math.min(3, playerIndex));
 
+  const pickedNode = await pickFastestNode(game.cloudretroId || game.slug, preferredNodeId);
+  const nodeId = pickedNode?.id || preferredNodeId || 'default';
+  const nodeName = pickedNode?.name || '';
+  const mergedIce = [
+    ...(pickedNode?.iceServers || []),
+    ...config.iceServers,
+  ];
+
   const coverUrl = resolveCoverUrl(config, game.cover);
 
   openCloudOverlay({
@@ -932,9 +951,11 @@ function handleCloudLaunch(game: ArcadeGame, roomId = '', playerIndex = 0): void
     cloudretroId: game.cloudretroId || game.slug,
     coverUrl: coverUrl || undefined,
     roomId: roomId || undefined,
+    nodeId,
+    nodeName: nodeName || undefined,
     playerIndex: activeCloudSeat,
     cloudRetroUrl: config.cloudRetroUrl,
-    iceServers: config.iceServers,
+    iceServers: mergedIce,
     crt: crtCheckboxEl.checked,
     keymap: { ...keymap },
     controlMode,
@@ -1226,6 +1247,7 @@ function bindEvents(): void {
       type?: string;
       touchPadStyle?: TouchPadStyle;
       roomId?: string;
+      nodeId?: string;
       gameSlug?: string;
       playerIndex?: number;
     } | null;
@@ -1259,11 +1281,12 @@ function bindEvents(): void {
       }
       cloudRoomControlsEl.hidden = false;
 
-      // Publish live CloudRetro roomId to our D1 lobby room so waiting 2P-4P auto-join!
+      // Publish live CloudRetro roomId + nodeId to our D1 lobby room so waiting 2P-4P auto-join the same node!
       if (activeLobbyRoom && activeLobbyIsHost && activeLobbyHostToken) {
         void updateRoom(activeLobbyRoom.id, activeLobbyHostToken, {
           status: 'playing',
           cloudRoomId: msg.roomId,
+          nodeId: msg.nodeId || 'default',
         }).then((res) => {
           if (res.ok && res.room) {
             activeLobbyRoom = res.room;

@@ -37,6 +37,8 @@ const statusActionBtn = document.getElementById('status-action') as HTMLButtonEl
 const audioResumePill = document.getElementById('audio-resume-pill') as HTMLButtonElement;
 const crtOverlayEl = document.getElementById('crt-overlay') as HTMLElement;
 const videoEl = document.getElementById('stream') as HTMLVideoElement;
+const netStatsPillEl = document.getElementById('net-stats-pill') as HTMLElement;
+const netStatsTextEl = document.getElementById('net-stats-text') as HTMLElement;
 
 // Mobile Touch HUD elements
 const touchCoinBarEl = document.getElementById('touch-coin-bar') as HTMLElement;
@@ -68,6 +70,8 @@ let activeControlMode: ControlMode = 'pc';
 let activeTouchPadStyle: TouchPadStyle = 'dpad';
 let activePlayerIndex = 0;
 let activeRoomId = '';
+let activeNodeId = 'default';
+let activeNodeName = '';
 let matchedGameTitle = '';
 
 let ws: WebSocket | null = null;
@@ -78,6 +82,7 @@ let bufferedRemoteIce: (RTCIceCandidateInit | string)[] = [];
 let readyPingTimer: number | undefined;
 let connectTimeoutTimer: number | undefined;
 let revealFallbackTimer: number | undefined;
+let statsTimer: number | undefined;
 let currentTotalPercent = 0;
 
 // RetroPad 16-bit bitmask split by source so keyboard, touch, and gamepad never clobber each other
@@ -87,6 +92,55 @@ let pulseMask = 0;
 let lastSentMask = -1;
 let padRafId = 0;
 const padPacketBuffer = new Int16Array(5);
+
+function startNetStatsMonitor(): void {
+  window.clearInterval(statsTimer);
+  netStatsPillEl.hidden = false;
+  const prefix = activeNodeName ? `${activeNodeName} · ` : '';
+
+  const poll = async (): Promise<void> => {
+    if (!pc || pc.connectionState !== 'connected') return;
+    try {
+      const report = await pc.getStats();
+      let rttMs: number | null = null;
+      let fps: number | null = null;
+
+      report.forEach((entry) => {
+        const rec = entry as Record<string, unknown>;
+        if (
+          rec.type === 'candidate-pair' &&
+          (rec.selected === true || rec.nominated === true || rec.state === 'succeeded') &&
+          typeof rec.currentRoundTripTime === 'number'
+        ) {
+          rttMs = Math.max(1, Math.round(rec.currentRoundTripTime * 1000));
+        }
+        if (rec.type === 'inbound-rtp' && rec.kind === 'video') {
+          if (typeof rec.framesPerSecond === 'number') {
+            fps = Math.round(rec.framesPerSecond);
+          }
+        }
+      });
+
+      const rttLabel = rttMs !== null ? `${rttMs}ms` : '--ms';
+      const fpsLabel = fps !== null ? `${fps}fps` : '60fps';
+      netStatsTextEl.textContent = `${prefix}${rttLabel} · ${fpsLabel}`;
+      netStatsPillEl.classList.toggle('is-warn', rttMs !== null && rttMs >= 65 && rttMs < 130);
+      netStatsPillEl.classList.toggle('is-bad', rttMs !== null && rttMs >= 130);
+    } catch {
+      // Ignore stats query errors
+    }
+  };
+
+  void poll();
+  statsTimer = window.setInterval(() => {
+    void poll();
+  }, 1000);
+}
+
+function stopNetStatsMonitor(): void {
+  window.clearInterval(statsTimer);
+  netStatsPillEl.hidden = true;
+}
 
 function setTotalProgress(percent: number, stageText?: string): void {
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
@@ -105,6 +159,7 @@ function setTotalProgress(percent: number, stageText?: string): void {
 }
 
 function setStatusError(title: string, detail: string): void {
+  stopNetStatsMonitor();
   window.clearTimeout(connectTimeoutTimer);
   window.clearTimeout(revealFallbackTimer);
   statusEl.classList.remove('hidden', 'is-fading');
@@ -122,6 +177,7 @@ function revealLiveStream(): void {
   window.clearTimeout(revealFallbackTimer);
   document.body.dataset.gameStarted = 'true';
   touchCoinBarEl.classList.remove('is-hidden');
+  startNetStatsMonitor();
 
   setTotalProgress(100, '连接成功');
   window.setTimeout(() => {
@@ -538,6 +594,7 @@ function flushBufferedIce(): void {
 
 function cleanupConnection(): void {
   stopRetroPadLoop();
+  stopNetStatsMonitor();
   window.clearTimeout(connectTimeoutTimer);
   window.clearTimeout(revealFallbackTimer);
 
@@ -680,7 +737,7 @@ function handleServerMessage(msg: { t?: number; id?: string; p?: Record<string, 
           cleanupConnection();
           setStatusError(
             `${currentPayload.gameName} 联机房即将开放`,
-            '该游戏当前支持单机畅玩，好友联机功能正在准备中，请返回点击「进入游戏」体验单机模式。'
+            '该游戏当前支持单机畅玩，好友联机功能正在准备中，请返回点击「单人开始」体验。'
           );
           return;
         }
@@ -729,6 +786,7 @@ function handleServerMessage(msg: { t?: number; id?: string; p?: Record<string, 
         {
           type: 'SNK_CLOUD_ROOM',
           roomId: activeRoomId,
+          nodeId: activeNodeId,
           gameSlug: currentPayload.gameSlug,
           playerIndex: activePlayerIndex,
         },
@@ -758,11 +816,14 @@ function handleServerMessage(msg: { t?: number; id?: string; p?: Record<string, 
   }
 }
 
-function buildSignalingWsUrl(roomId: string): string {
+function buildSignalingWsUrl(roomId: string, nodeId: string): string {
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const url = new URL(`${proto}//${window.location.host}/cloud-ws`);
   if (roomId) {
     url.searchParams.set('room_id', roomId);
+  }
+  if (nodeId && nodeId !== 'default') {
+    url.searchParams.set('node', nodeId);
   }
   return url.toString();
 }
@@ -783,11 +844,13 @@ function bootCloudSession(payload: CloudLaunchPayload): void {
 
   activeKeyMap = normalizeKeyMap(payload.keymap);
   activeRoomId = (payload.roomId || '').trim();
+  activeNodeId = (payload.nodeId || 'default').trim() || 'default';
+  activeNodeName = (payload.nodeName || '').trim();
   updateSeatDisplay(payload.playerIndex || 0);
   applyControlModeLive(payload.controlMode || 'pc');
   applyTouchPadStyleLive(payload.touchPadStyle || 'dpad');
 
-  setTotalProgress(12, '正在连接联机服务器...');
+  setTotalProgress(12, activeNodeName ? `正在连接 ${activeNodeName}...` : '正在连接联机服务器...');
 
   connectTimeoutTimer = window.setTimeout(() => {
     if (!gameStarted) {
@@ -796,7 +859,7 @@ function bootCloudSession(payload: CloudLaunchPayload): void {
     }
   }, 18000);
 
-  const wsUrl = buildSignalingWsUrl(activeRoomId);
+  const wsUrl = buildSignalingWsUrl(activeRoomId, activeNodeId);
   ws = new WebSocket(wsUrl);
 
   ws.onopen = () => {
